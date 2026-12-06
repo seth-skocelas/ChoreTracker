@@ -1,0 +1,89 @@
+//
+//  SceneDelegate.swift
+//  ChoreTracker
+//
+//  Created by Seth Skocelas on 12/5/25.
+//  Copyright © 2025 Seth Skocelas. All rights reserved.
+//
+
+import UIKit
+
+/// Owns the window and the UI lifecycle for this scene.
+///
+/// iOS 26+ refuses to launch apps built against the current SDK that still use the
+/// app-delegate life cycle, so the window that used to be created by the storyboard at
+/// `application(_:didFinishLaunchingWithOptions:)` is now created here.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene,
+               willConnectTo session: UISceneSession,
+               options connectionOptions: UIScene.ConnectionOptions) {
+
+        guard let windowScene = scene as? UIWindowScene else { return }
+
+        let window = UIWindow(windowScene: windowScene)
+        window.rootViewController = UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController()
+        self.window = window
+        window.makeKeyAndVisible()
+
+        // A Home Screen quick action that launched the app now arrives here instead of
+        // in `launchOptions[.shortcutItem]`.
+        if let shortcutItem = connectionOptions.shortcutItem {
+            _ = handle(shortcutItem)
+        }
+    }
+
+    func windowScene(_ windowScene: UIWindowScene,
+                     performActionFor shortcutItem: UIApplicationShortcutItem,
+                     completionHandler: @escaping (Bool) -> Void) {
+
+        // A Home Screen quick action chosen while the app is already running.
+        completionHandler(handle(shortcutItem))
+    }
+
+    func sceneDidDisconnect(_ scene: UIScene) {
+        // Released with no session to restore; Core Data state is already saved.
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        // Was `applicationDidBecomeActive`.
+    }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        // Was `applicationWillResignActive`.
+    }
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        // Was `applicationWillEnterForeground`.
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        // Saving moved here from `applicationWillTerminate`, which scenes never call.
+        ad.saveContext()
+    }
+
+    /// Opens the Add/Edit Chore screen from the "Add Completed Chore" quick action.
+    /// Returns whether the action was handled.
+    private func handle(_ shortcutItem: UIApplicationShortcutItem) -> Bool {
+
+        guard shortcutItem.type == QuickAction.addChoreEventType,
+              let navigationController = window?.rootViewController as? UINavigationController else {
+            return false
+        }
+
+        // Segues need the source controller's view in the window hierarchy, which
+        // `makeKeyAndVisible()` completes on the next run loop pass.
+        DispatchQueue.main.async {
+            navigationController.performSegue(withIdentifier: QuickAction.addChoreEventSegue, sender: shortcutItem)
+        }
+
+        return true
+    }
+}
+
+enum QuickAction {
+    static let addChoreEventType = "com.SJS.ChoreTracker.addChoreEvent"
+    static let addChoreEventSegue = "aeChore"
+}

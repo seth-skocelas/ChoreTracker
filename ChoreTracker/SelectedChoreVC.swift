@@ -205,6 +205,8 @@ class SelectedChoreVC: UIViewController, UITableViewDelegate, UITableViewDataSou
                 tableView.insertRows(at: [indexPath], with: .fade)
             }
             break
+        @unknown default:
+            tableView.reloadData()
         }
         
     }

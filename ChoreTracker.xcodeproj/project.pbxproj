@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		971992761DE2B11B00800A28 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 971992751DE2B11B00800A28 /* AppDelegate.swift */; };
+		97DE1E101DE2B11B00800A28 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */; };
 		971992781DE2B11B00800A28 /* MainVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 971992771DE2B11B00800A28 /* MainVC.swift */; };
 		9719927B1DE2B11B00800A28 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 971992791DE2B11B00800A28 /* Main.storyboard */; };
 		971992801DE2B11B00800A28 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9719927F1DE2B11B00800A28 /* Assets.xcassets */; };
@@ -35,6 +36,7 @@
 /* Begin PBXFileReference section */
 		971992721DE2B11B00800A28 /* ChoreTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ChoreTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		971992751DE2B11B00800A28 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		971992771DE2B11B00800A28 /* MainVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainVC.swift; sourceTree = "<group>"; };
 		9719927A1DE2B11B00800A28 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		9719927F1DE2B11B00800A28 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -146,6 +148,7 @@
 			isa = PBXGroup;
 			children = (
 				971992771DE2B11B00800A28 /* MainVC.swift */,
+				97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */,
 				972A1C361DF3FDE500BADFED /* ChoreDetailsVC.swift */,
 				975A4A0F1E14B915003CD14D /* SelectedChoreVC.swift */,
 			);
@@ -264,6 +267,7 @@
 				972A1C371DF3FDE500BADFED /* ChoreDetailsVC.swift in Sources */,
 				972A1C311DF3736800BADFED /* ChoreEvent+CoreDataProperties.swift in Sources */,
 				971992761DE2B11B00800A28 /* AppDelegate.swift in Sources */,
+				97DE1E101DE2B11B00800A28 /* SceneDelegate.swift in Sources */,
 				972A1C291DF368F300BADFED /* ChoreCell.swift in Sources */,
 				97B0D99928C69FD400951C97 /* ChoreTracker.xcdatamodeld in Sources */,
 				972A1C301DF3736800BADFED /* ChoreEvent+CoreDataClass.swift in Sources */,
@@ -412,6 +416,7 @@
 				DEVELOPMENT_TEAM = 4W62KDSXT4;
 				INFOPLIST_FILE = ChoreTracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -426,6 +431,7 @@
 				DEVELOPMENT_TEAM = 4W62KDSXT4;
 				INFOPLIST_FILE = ChoreTracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
