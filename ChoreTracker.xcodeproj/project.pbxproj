@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		971992761DE2B11B00800A28 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 971992751DE2B11B00800A28 /* AppDelegate.swift */; };
-		97DE1E101DE2B11B00800A28 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */; };
 		971992781DE2B11B00800A28 /* MainVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 971992771DE2B11B00800A28 /* MainVC.swift */; };
 		9719927B1DE2B11B00800A28 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 971992791DE2B11B00800A28 /* Main.storyboard */; };
 		971992801DE2B11B00800A28 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9719927F1DE2B11B00800A28 /* Assets.xcassets */; };
@@ -22,18 +21,18 @@
 		972A1C311DF3736800BADFED /* ChoreEvent+CoreDataProperties.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972A1C2D1DF3736800BADFED /* ChoreEvent+CoreDataProperties.swift */; };
 		972A1C371DF3FDE500BADFED /* ChoreDetailsVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972A1C361DF3FDE500BADFED /* ChoreDetailsVC.swift */; };
 		975A4A101E14B915003CD14D /* SelectedChoreVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 975A4A0F1E14B915003CD14D /* SelectedChoreVC.swift */; };
+		97AE70071DE2B11B00800A28 /* ChoreTrackerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */; };
 		97B0D99928C69FD400951C97 /* ChoreTracker.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 97B0D99728C69FD400951C97 /* ChoreTracker.xcdatamodeld */; };
 		97B8BEBE202BFEC30049044A /* UIViewExt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97B8BEBD202BFEC30049044A /* UIViewExt.swift */; };
 		97CE88B61E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */; };
 		97CE88B71E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */; };
 		97CE88B81E08A9A400D1EFFF /* LeagueGothic-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B41E08A9A400D1EFFF /* LeagueGothic-Italic.ttf */; };
 		97CE88B91E08A9A400D1EFFF /* LeagueGothic-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */; };
+		97DE1E101DE2B11B00800A28 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */; };
 		97DFBDB61E06126900C290C4 /* Junction-bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 97DFBDB31E06126900C290C4 /* Junction-bold.otf */; };
 		97DFBDB71E06126900C290C4 /* Junction-light.otf in Resources */ = {isa = PBXBuildFile; fileRef = 97DFBDB41E06126900C290C4 /* Junction-light.otf */; };
 		97DFBDB81E06126900C290C4 /* Junction-regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 97DFBDB51E06126900C290C4 /* Junction-regular.otf */; };
-		97AE70071DE2B11B00800A28 /* ChoreTrackerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */; };
 /* End PBXBuildFile section */
-
 
 /* Begin PBXContainerItemProxy section */
 		97AE70091DE2B11B00800A28 /* PBXContainerItemProxy */ = {
@@ -45,18 +44,9 @@
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXTargetDependency section */
-		97AE70081DE2B11B00800A28 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 971992711DE2B11B00800A28 /* ChoreTracker */;
-			targetProxy = 97AE70091DE2B11B00800A28 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin PBXFileReference section */
 		971992721DE2B11B00800A28 /* ChoreTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ChoreTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		971992751DE2B11B00800A28 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		971992771DE2B11B00800A28 /* MainVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainVC.swift; sourceTree = "<group>"; };
 		9719927A1DE2B11B00800A28 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		9719927F1DE2B11B00800A28 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -71,17 +61,18 @@
 		972A1C2D1DF3736800BADFED /* ChoreEvent+CoreDataProperties.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChoreEvent+CoreDataProperties.swift"; sourceTree = "<group>"; };
 		972A1C361DF3FDE500BADFED /* ChoreDetailsVC.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChoreDetailsVC.swift; sourceTree = "<group>"; };
 		975A4A0F1E14B915003CD14D /* SelectedChoreVC.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SelectedChoreVC.swift; sourceTree = "<group>"; };
+		97AE70021DE2B11B00800A28 /* ChoreTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChoreTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreTrackerUITests.swift; sourceTree = "<group>"; };
 		97B0D99828C69FD400951C97 /* ChoreTracker.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ChoreTracker.xcdatamodel; sourceTree = "<group>"; };
 		97B8BEBD202BFEC30049044A /* UIViewExt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIViewExt.swift; sourceTree = "<group>"; };
 		97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-CondensedItalic.ttf"; sourceTree = "<group>"; };
 		97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-CondensedRegular.ttf"; sourceTree = "<group>"; };
 		97CE88B41E08A9A400D1EFFF /* LeagueGothic-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-Italic.ttf"; sourceTree = "<group>"; };
 		97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-Regular.ttf"; sourceTree = "<group>"; };
+		97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		97DFBDB31E06126900C290C4 /* Junction-bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Junction-bold.otf"; sourceTree = "<group>"; };
 		97DFBDB41E06126900C290C4 /* Junction-light.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Junction-light.otf"; sourceTree = "<group>"; };
 		97DFBDB51E06126900C290C4 /* Junction-regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Junction-regular.otf"; sourceTree = "<group>"; };
-		97AE70021DE2B11B00800A28 /* ChoreTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChoreTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreTrackerUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -186,6 +177,14 @@
 			name = Controller;
 			sourceTree = "<group>";
 		};
+		97AE700A1DE2B11B00800A28 /* ChoreTrackerTests */ = {
+			isa = PBXGroup;
+			children = (
+				97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */,
+			);
+			path = ChoreTrackerTests;
+			sourceTree = "<group>";
+		};
 		97B8BEBC202BFE250049044A /* Extensions */ = {
 			isa = PBXGroup;
 			children = (
@@ -206,14 +205,6 @@
 				97DFBDB51E06126900C290C4 /* Junction-regular.otf */,
 			);
 			name = Fonts;
-			sourceTree = "<group>";
-		};
-		97AE700A1DE2B11B00800A28 /* ChoreTrackerTests */ = {
-			isa = PBXGroup;
-			children = (
-				97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */,
-			);
-			path = ChoreTrackerTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -266,8 +257,11 @@
 				TargetAttributes = {
 					971992711DE2B11B00800A28 = {
 						CreatedOnToolsVersion = 8.0;
-						DevelopmentTeam = 4W62KDSXT4;
+						DevelopmentTeam = RD2AATF77D;
 						ProvisioningStyle = Automatic;
+					};
+					97AE70011DE2B11B00800A28 = {
+						DevelopmentTeam = 4W62KDSXT4;
 					};
 				};
 			};
@@ -348,6 +342,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		97AE70081DE2B11B00800A28 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 971992711DE2B11B00800A28 /* ChoreTracker */;
+			targetProxy = 97AE70091DE2B11B00800A28 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		971992791DE2B11B00800A28 /* Main.storyboard */ = {
@@ -486,11 +488,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				DEVELOPMENT_TEAM = 4W62KDSXT4;
+				DEVELOPMENT_TEAM = RD2AATF77D;
 				INFOPLIST_FILE = ChoreTracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTracker;
+				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerTest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -501,11 +503,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				DEVELOPMENT_TEAM = 4W62KDSXT4;
+				DEVELOPMENT_TEAM = RD2AATF77D;
 				INFOPLIST_FILE = ChoreTracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTracker;
+				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerTest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
