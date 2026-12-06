@@ -1,5 +1,34 @@
 import XCTest
 
+/// Bundle id of the app under test, so these tests follow
+/// PRODUCT_BUNDLE_IDENTIFIER instead of a literal that goes stale when the
+/// identifier is changed (for example to test on a device).
+///
+/// `Scripts/run-ui-tests.sh` exports CHORE_APP_BUNDLE_ID from the built app,
+/// which is the authoritative value. If the test bundle was injected into the
+/// app host, its Info.plist is read instead; the XCTest runner wrapper reports
+/// its own id, so that value is ignored in favour of the default below.
+private func appBundleID() -> String {
+    if let override = ProcessInfo.processInfo.environment["CHORE_APP_BUNDLE_ID"],
+       !override.isEmpty {
+        return override
+    }
+    let hostBundle = Bundle(for: ChoreTrackerUITests.self).bundleURL
+        .deletingLastPathComponent()   // PlugIns
+        .deletingLastPathComponent()   // app bundle, or the xctrunner wrapper
+    guard
+        !hostBundle.lastPathComponent.hasSuffix("-Runner.app"),
+        let data = try? Data(contentsOf: hostBundle.appendingPathComponent("Info.plist")),
+        let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+        let identifier = info["CFBundleIdentifier"] as? String,
+        !identifier.isEmpty,
+        !identifier.hasSuffix(".xctrunner")
+    else {
+        return "com.SJS.ChoreTrackerTest"
+    }
+    return identifier
+}
+
 /// Drives the real UI end to end: launch (scene creation) -> home list ->
 /// selected chore list -> add a chore event -> save -> back to home.
 final class ChoreTrackerUITests: XCTestCase {
@@ -9,7 +38,7 @@ final class ChoreTrackerUITests: XCTestCase {
     }
 
     func testLaunchAndAddChoreEvent() throws {
-        let app = XCUIApplication(bundleIdentifier: "com.SJS.ChoreTracker")
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
         app.launch()
 
         // Home screen: the scene delegate must have built the window and shown MainVC.
@@ -52,12 +81,28 @@ final class ChoreTrackerUITests: XCTestCase {
     /// Home-screen quick action: long-press the icon, choose "Add Completed Chore",
     /// and confirm the app opens straight into the add screen (scene shortcutItem path).
     func testQuickActionOpensAddScreen() throws {
-        let app = XCUIApplication(bundleIdentifier: "com.SJS.ChoreTracker")
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
         app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
 
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let icon = springboard.icons["MyChoreTracker"]
-        XCTAssertTrue(icon.waitForExistence(timeout: 20), "app icon not on the home screen")
+        // SpringBoard's accessibility tree can lag while the app is still coming out of the
+        // foreground, so poll for a laid-out, hittable icon. Do NOT press .home here: when the
+        // home screen is already showing, that advances to the next page and the icon leaves
+        // the screen (frame x > width, not hittable).
+        var iconReady = false
+        for _ in 0..<4 {
+            if icon.waitForExistence(timeout: 15) && icon.isHittable {
+                iconReady = true
+                break
+            }
+            usleep(2_500_000)
+        }
+        if !iconReady {
+            let frames = springboard.icons.allElementsBoundByIndex.map { ($0.label, $0.frame) }
+            XCTFail("app icon not on the home screen; icons: \(frames.prefix(12))")
+        }
         icon.press(forDuration: 1.5)
 
         let labelPredicate = NSPredicate(format: "label == 'Add Completed Chore'")
