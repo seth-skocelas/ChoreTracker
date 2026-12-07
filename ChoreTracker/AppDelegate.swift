@@ -15,8 +15,27 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // The window is owned by SceneDelegate under the scene-based life cycle.
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        applyNavigationBarStyle()
         return true
+    }
+
+    /// The bar was pinned to `barStyle="black"` in the storyboard, which painted a black bar with
+    /// white title text in light mode and left the title invisible in dark mode. The system bar
+    /// appearance resolves per appearance, and the title keeps League Gothic at a Dynamic
+    /// Type-scaled size.
+    private func applyNavigationBarStyle() {
+        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: UIColor.label]
+        if let face = UIFont(name: "LeagueGothic-Regular", size: 23) {
+            attributes[.font] = UIFontMetrics(forTextStyle: .headline).scaledFont(for: face)
+        }
+
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithDefaultBackground()
+        appearance.titleTextAttributes = attributes
+
+        UINavigationBar.appearance().standardAppearance = appearance
+        UINavigationBar.appearance().compactAppearance = appearance
+        UINavigationBar.appearance().scrollEdgeAppearance = appearance
     }
 
     // MARK: - Core Data stack

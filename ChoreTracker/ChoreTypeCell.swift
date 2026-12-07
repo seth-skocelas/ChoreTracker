@@ -15,19 +15,22 @@ class ChoreTypeCell: UITableViewCell {
     @IBOutlet weak var choreNotes: UITextView!
     
     func configureCell(chore: ChoreType) {
-        
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MM-dd-yyyy"
-        
         choreName.text = chore.name
-        //completionDate.text = formatter.string(from: chore.date as! Date)
-        //completionDate.text = (chore.date as! Date).getElapsedInterval()
-        //choreNotes.text = chore.notes
-        
-        choreNotes!.layer.borderWidth = 1
-        choreNotes!.layer.borderColor = UIColor.black.cgColor
-        
+        applyNotesBorder()
     }
-    
-    
+
+    /// `CALayer.borderColor` is a static `CGColor` snapshot, so the semantic separator has to be
+    /// resolved against this cell's trait collection and refreshed on appearance change.
+    private func applyNotesBorder() {
+        choreNotes.layer.borderWidth = 1
+        choreNotes.layer.borderColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            applyNotesBorder()
+        }
+    }
 }

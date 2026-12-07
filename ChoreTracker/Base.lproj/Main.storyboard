@@ -4,6 +4,7 @@
     <dependencies>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="19519"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+        <capability name="Color styles" minToolsVersion="7.0"/>
     </dependencies>
     <customFonts key="customFonts">
         <array key="LeagueGothic-Regular.ttf">
@@ -15,7 +16,7 @@
         <scene sceneID="jwU-ct-GtK">
             <objects>
                 <navigationController id="RLN-yQ-5jg" sceneMemberID="viewController">
-                    <navigationBar key="navigationBar" contentMode="scaleToFill" misplaced="YES" barStyle="black" id="YLB-kf-3VP">
+                    <navigationBar key="navigationBar" contentMode="scaleToFill" id="YLB-kf-3VP">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="44"/>
                         <autoresizingMask key="autoresizingMask"/>
                         <textAttributes key="titleTextAttributes">
@@ -42,6 +43,7 @@
                     </layoutGuides>
                     <view key="view" contentMode="scaleToFill" id="8bC-Xf-vdC">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <segmentedControl opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="top" segmentControlStyle="plain" selectedSegmentIndex="0" translatesAutoresizingMaskIntoConstraints="NO" id="JqX-ia-JZ1">
@@ -50,83 +52,24 @@
                                     <segment title="Most Recent"/>
                                     <segment title="Chore Name"/>
                                 </segments>
-                                <color key="tintColor" white="0.0" alpha="1" colorSpace="calibratedWhite"/>
                                 <connections>
                                     <action selector="segmentChanged:" destination="BYZ-38-t0r" eventType="valueChanged" id="f3O-Xf-Jb3"/>
                                 </connections>
                             </segmentedControl>
-                            <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="144" sectionHeaderHeight="28" sectionFooterHeight="28" translatesAutoresizingMaskIntoConstraints="NO" id="vBi-fy-zbM">
+                            <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" dataMode="prototypes" style="plain" separatorStyle="singleLineElegant" rowHeight="60" sectionHeaderHeight="28" sectionFooterHeight="28" translatesAutoresizingMaskIntoConstraints="NO" id="vBi-fy-zbM">
                                 <rect key="frame" x="16" y="105" width="343" height="554"/>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <prototypes>
-                                    <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" selectionStyle="none" indentationWidth="10" reuseIdentifier="ChoreCell" rowHeight="144" id="ryW-tD-BsU" customClass="ChoreCell" customModule="ChoreTracker" customModuleProvider="target">
-                                        <rect key="frame" x="0.0" y="44.5" width="343" height="144"/>
+                                    <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" selectionStyle="default" indentationWidth="10" reuseIdentifier="ChoreCell" rowHeight="60" id="ryW-tD-BsU" customClass="ChoreCell" customModule="ChoreTracker" customModuleProvider="target">
+                                        <rect key="frame" x="0.0" y="44.5" width="343" height="60"/>
                                         <autoresizingMask key="autoresizingMask"/>
                                         <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" tableViewCell="ryW-tD-BsU" id="TW0-uX-MIv">
-                                            <rect key="frame" x="0.0" y="0.0" width="343" height="144"/>
+                                            <rect key="frame" x="0.0" y="0.0" width="343" height="60"/>
                                             <autoresizingMask key="autoresizingMask"/>
-                                            <subviews>
-                                                <view multipleTouchEnabled="YES" contentMode="scaleToFill" misplaced="YES" translatesAutoresizingMaskIntoConstraints="NO" id="kqu-rb-JUT">
-                                                    <rect key="frame" x="0.0" y="0.0" width="343" height="144"/>
-                                                    <subviews>
-                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" misplaced="YES" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="QFj-4w-iDU">
-                                                            <rect key="frame" x="265" y="6" width="70" height="21"/>
-                                                            <constraints>
-                                                                <constraint firstAttribute="height" constant="21" id="7Ap-xX-6wn"/>
-                                                            </constraints>
-                                                            <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="20"/>
-                                                            <nil key="textColor"/>
-                                                            <nil key="highlightedColor"/>
-                                                        </label>
-                                                        <textView clipsSubviews="YES" multipleTouchEnabled="YES" userInteractionEnabled="NO" contentMode="scaleToFill" misplaced="YES" scrollEnabled="NO" editable="NO" textAlignment="natural" translatesAutoresizingMaskIntoConstraints="NO" id="cCI-6E-Nis">
-                                                            <rect key="frame" x="8" y="35" width="334" height="102"/>
-                                                            <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
-                                                            <constraints>
-                                                                <constraint firstAttribute="width" constant="311" id="ZXj-PZ-tEG"/>
-                                                                <constraint firstAttribute="height" constant="83" id="iUD-1H-dWx"/>
-                                                            </constraints>
-                                                            <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="20"/>
-                                                            <textInputTraits key="textInputTraits" autocapitalizationType="sentences"/>
-                                                        </textView>
-                                                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" misplaced="YES" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="XZZ-JF-rR3">
-                                                            <rect key="frame" x="8" y="6" width="70" height="21"/>
-                                                            <constraints>
-                                                                <constraint firstAttribute="height" constant="21" id="Twd-6X-FIG"/>
-                                                            </constraints>
-                                                            <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="20"/>
-                                                            <nil key="textColor"/>
-                                                            <nil key="highlightedColor"/>
-                                                        </label>
-                                                    </subviews>
-                                                    <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
-                                                    <constraints>
-                                                        <constraint firstAttribute="bottom" secondItem="cCI-6E-Nis" secondAttribute="bottom" constant="8" id="7hw-Kl-eTF"/>
-                                                        <constraint firstItem="cCI-6E-Nis" firstAttribute="leading" secondItem="kqu-rb-JUT" secondAttribute="leading" constant="8" id="DKi-Ls-g86"/>
-                                                        <constraint firstItem="XZZ-JF-rR3" firstAttribute="top" secondItem="kqu-rb-JUT" secondAttribute="top" constant="8" id="NNd-Oa-OJ2"/>
-                                                        <constraint firstAttribute="trailing" secondItem="cCI-6E-Nis" secondAttribute="trailing" constant="8" id="dNf-xj-0es"/>
-                                                        <constraint firstAttribute="trailing" secondItem="QFj-4w-iDU" secondAttribute="trailing" constant="8" id="m8O-Mg-IXA"/>
-                                                        <constraint firstItem="XZZ-JF-rR3" firstAttribute="leading" secondItem="kqu-rb-JUT" secondAttribute="leading" constant="8" id="wTS-t1-nNR"/>
-                                                        <constraint firstItem="QFj-4w-iDU" firstAttribute="top" secondItem="kqu-rb-JUT" secondAttribute="top" constant="8" id="yKs-TF-mRR"/>
-                                                    </constraints>
-                                                </view>
-                                            </subviews>
-                                            <constraints>
-                                                <constraint firstItem="kqu-rb-JUT" firstAttribute="bottom" secondItem="TW0-uX-MIv" secondAttribute="bottomMargin" id="2nU-KK-iK3"/>
-                                                <constraint firstItem="kqu-rb-JUT" firstAttribute="leading" secondItem="TW0-uX-MIv" secondAttribute="leadingMargin" id="Z6Y-f4-zqi"/>
-                                                <constraint firstItem="kqu-rb-JUT" firstAttribute="trailing" secondItem="TW0-uX-MIv" secondAttribute="trailingMargin" id="qWA-eM-C0w"/>
-                                                <constraint firstItem="kqu-rb-JUT" firstAttribute="top" secondItem="TW0-uX-MIv" secondAttribute="topMargin" id="wXC-wA-JyO"/>
-                                            </constraints>
                                         </tableViewCellContentView>
-                                        <connections>
-                                            <outlet property="choreName" destination="XZZ-JF-rR3" id="OV3-qJ-mOF"/>
-                                            <outlet property="choreNotes" destination="cCI-6E-Nis" id="Dbb-Sz-9im"/>
-                                            <outlet property="completionDate" destination="QFj-4w-iDU" id="VK7-se-X5j"/>
-                                        </connections>
                                     </tableViewCell>
                                 </prototypes>
                             </tableView>
                         </subviews>
-                        <color key="backgroundColor" white="0.66666666666666663" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                         <constraints>
                             <constraint firstItem="vBi-fy-zbM" firstAttribute="top" secondItem="JqX-ia-JZ1" secondAttribute="bottom" constant="15" id="2Ez-c3-Eic"/>
                             <constraint firstItem="vBi-fy-zbM" firstAttribute="centerX" secondItem="8bC-Xf-vdC" secondAttribute="centerX" id="3QG-Ll-NDq"/>
@@ -140,7 +83,6 @@
                     <navigationItem key="navigationItem" title="MyChoreTracker" id="kU7-A7-4j5">
                         <barButtonItem key="backBarButtonItem" title=" " style="plain" id="B0x-LF-Dhr"/>
                         <barButtonItem key="rightBarButtonItem" systemItem="add" id="YAz-MP-WWp">
-                            <color key="tintColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                             <connections>
                                 <segue destination="zm4-W2-AX7" kind="show" identifier="ChoreDetailsVCNew" id="yu5-EB-E7Z"/>
                             </connections>
@@ -166,10 +108,12 @@
                     </layoutGuides>
                     <view key="view" contentMode="scaleToFill" id="WCI-ga-1mV">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="xgS-7W-fSV">
                                 <rect key="frame" x="0.0" y="44" width="375" height="623"/>
+                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <subviews>
                                     <segmentedControl opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="top" segmentControlStyle="plain" selectedSegmentIndex="0" translatesAutoresizingMaskIntoConstraints="NO" id="z6J-nV-mAa">
                                         <rect key="frame" x="91" y="15" width="193" height="32"/>
@@ -177,84 +121,25 @@
                                             <segment title="Most Recent"/>
                                             <segment title="Oldest"/>
                                         </segments>
-                                        <color key="tintColor" white="0.0" alpha="1" colorSpace="calibratedWhite"/>
                                         <connections>
                                             <action selector="segmentChanged:" destination="BYZ-38-t0r" eventType="valueChanged" id="NBL-9s-sz9"/>
                                             <action selector="segmentChanged:" destination="XU5-ss-Fr9" eventType="valueChanged" id="h8Q-vk-25E"/>
                                         </connections>
                                     </segmentedControl>
-                                    <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="144" sectionHeaderHeight="28" sectionFooterHeight="28" translatesAutoresizingMaskIntoConstraints="NO" id="K3Y-hH-3hI">
+                                    <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" dataMode="prototypes" style="plain" separatorStyle="singleLineElegant" rowHeight="60" sectionHeaderHeight="28" sectionFooterHeight="28" translatesAutoresizingMaskIntoConstraints="NO" id="K3Y-hH-3hI">
                                         <rect key="frame" x="16" y="61" width="343" height="554"/>
-                                        <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                         <prototypes>
-                                            <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" selectionStyle="none" indentationWidth="10" reuseIdentifier="SelectedChoreCell" rowHeight="144" id="WU7-j6-hXb" customClass="SelectedChoreCell" customModule="ChoreTracker" customModuleProvider="target">
-                                                <rect key="frame" x="0.0" y="44.5" width="343" height="144"/>
+                                            <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" selectionStyle="default" indentationWidth="10" reuseIdentifier="SelectedChoreCell" rowHeight="60" id="WU7-j6-hXb" customClass="SelectedChoreCell" customModule="ChoreTracker" customModuleProvider="target">
+                                                <rect key="frame" x="0.0" y="44.5" width="343" height="60"/>
                                                 <autoresizingMask key="autoresizingMask"/>
                                                 <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" tableViewCell="WU7-j6-hXb" id="1I2-F9-SUv">
-                                                    <rect key="frame" x="0.0" y="0.0" width="343" height="144"/>
+                                                    <rect key="frame" x="0.0" y="0.0" width="343" height="60"/>
                                                     <autoresizingMask key="autoresizingMask"/>
-                                                    <subviews>
-                                                        <view contentMode="scaleToFill" misplaced="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cdL-r9-TW3">
-                                                            <rect key="frame" x="0.0" y="0.0" width="343" height="144"/>
-                                                            <subviews>
-                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" misplaced="YES" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="wyl-xF-2EP">
-                                                                    <rect key="frame" x="265" y="6" width="70" height="21"/>
-                                                                    <constraints>
-                                                                        <constraint firstAttribute="height" constant="21" id="UbB-bY-7Yq"/>
-                                                                    </constraints>
-                                                                    <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="20"/>
-                                                                    <nil key="textColor"/>
-                                                                    <nil key="highlightedColor"/>
-                                                                </label>
-                                                                <textView clipsSubviews="YES" multipleTouchEnabled="YES" userInteractionEnabled="NO" contentMode="scaleToFill" misplaced="YES" scrollEnabled="NO" editable="NO" textAlignment="natural" translatesAutoresizingMaskIntoConstraints="NO" id="RZr-gg-rzh">
-                                                                    <rect key="frame" x="8" y="35" width="334" height="102"/>
-                                                                    <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
-                                                                    <constraints>
-                                                                        <constraint firstAttribute="width" constant="311" id="8rR-3Q-0lN"/>
-                                                                        <constraint firstAttribute="height" constant="83" id="rLU-tf-myc"/>
-                                                                    </constraints>
-                                                                    <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="20"/>
-                                                                    <textInputTraits key="textInputTraits" autocapitalizationType="sentences"/>
-                                                                </textView>
-                                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" misplaced="YES" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="iaq-nO-SQp">
-                                                                    <rect key="frame" x="8" y="6" width="70" height="21"/>
-                                                                    <constraints>
-                                                                        <constraint firstAttribute="height" constant="21" id="2gS-s1-Tsw"/>
-                                                                    </constraints>
-                                                                    <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="20"/>
-                                                                    <nil key="textColor"/>
-                                                                    <nil key="highlightedColor"/>
-                                                                </label>
-                                                            </subviews>
-                                                            <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
-                                                            <constraints>
-                                                                <constraint firstAttribute="trailing" secondItem="RZr-gg-rzh" secondAttribute="trailing" constant="8" id="EQy-SN-vDH"/>
-                                                                <constraint firstItem="iaq-nO-SQp" firstAttribute="leading" secondItem="cdL-r9-TW3" secondAttribute="leading" constant="8" id="IKX-Zq-El4"/>
-                                                                <constraint firstAttribute="trailing" secondItem="wyl-xF-2EP" secondAttribute="trailing" constant="8" id="Pcf-r2-7jh"/>
-                                                                <constraint firstItem="iaq-nO-SQp" firstAttribute="top" secondItem="cdL-r9-TW3" secondAttribute="top" constant="8" id="Y94-X0-uql"/>
-                                                                <constraint firstAttribute="bottom" secondItem="RZr-gg-rzh" secondAttribute="bottom" constant="8" id="dlR-72-r61"/>
-                                                                <constraint firstItem="RZr-gg-rzh" firstAttribute="leading" secondItem="cdL-r9-TW3" secondAttribute="leading" constant="8" id="mp8-WE-bKp"/>
-                                                                <constraint firstItem="wyl-xF-2EP" firstAttribute="top" secondItem="cdL-r9-TW3" secondAttribute="top" constant="8" id="yv8-9Y-SGg"/>
-                                                            </constraints>
-                                                        </view>
-                                                    </subviews>
-                                                    <constraints>
-                                                        <constraint firstItem="cdL-r9-TW3" firstAttribute="leading" secondItem="1I2-F9-SUv" secondAttribute="leadingMargin" id="2Dh-2T-1Uy"/>
-                                                        <constraint firstItem="cdL-r9-TW3" firstAttribute="trailing" secondItem="1I2-F9-SUv" secondAttribute="trailingMargin" id="2Gy-Vg-YPK"/>
-                                                        <constraint firstItem="cdL-r9-TW3" firstAttribute="top" secondItem="1I2-F9-SUv" secondAttribute="topMargin" id="7VQ-As-YLn"/>
-                                                        <constraint firstItem="cdL-r9-TW3" firstAttribute="bottom" secondItem="1I2-F9-SUv" secondAttribute="bottomMargin" id="rUj-pA-XaE"/>
-                                                    </constraints>
                                                 </tableViewCellContentView>
-                                                <connections>
-                                                    <outlet property="choreName" destination="iaq-nO-SQp" id="6LP-G5-jpG"/>
-                                                    <outlet property="choreNotes" destination="RZr-gg-rzh" id="DQT-GB-UJV"/>
-                                                    <outlet property="completionDate" destination="wyl-xF-2EP" id="5zO-QR-KbP"/>
-                                                </connections>
                                             </tableViewCell>
                                         </prototypes>
                                     </tableView>
                                 </subviews>
-                                <color key="backgroundColor" white="0.66666666666666663" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <constraints>
                                     <constraint firstItem="K3Y-hH-3hI" firstAttribute="leading" secondItem="xgS-7W-fSV" secondAttribute="leading" constant="16" id="EUe-Jq-ywF"/>
                                     <constraint firstItem="z6J-nV-mAa" firstAttribute="top" secondItem="xgS-7W-fSV" secondAttribute="top" constant="15" id="MgQ-AK-PKj"/>
@@ -267,7 +152,6 @@
                                 </constraints>
                             </view>
                         </subviews>
-                        <color key="backgroundColor" white="0.66666666666666663" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                         <constraints>
                             <constraint firstItem="xFR-ll-6pg" firstAttribute="top" secondItem="xgS-7W-fSV" secondAttribute="bottom" id="5dI-Z6-iaw"/>
                             <constraint firstAttribute="trailing" secondItem="xgS-7W-fSV" secondAttribute="trailing" id="YX9-pz-Ugq"/>
@@ -303,6 +187,7 @@
                     </layoutGuides>
                     <view key="view" contentMode="scaleToFill" id="kyq-DH-4kC">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fillProportionally" alignment="center" spacing="15" translatesAutoresizingMaskIntoConstraints="NO" id="11T-22-BGx">
@@ -311,12 +196,10 @@
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Chore Type:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="XIY-zy-V0B">
                                         <rect key="frame" x="134.5" y="0.0" width="54" height="14.5"/>
                                         <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="17"/>
-                                        <color key="textColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="calibratedRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <pickerView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="gSP-bx-bxh">
                                         <rect key="frame" x="1.5" y="29.5" width="320" height="100"/>
-                                        <color key="backgroundColor" white="0.66666666666666663" alpha="1" colorSpace="calibratedWhite"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="100" id="hjs-E9-Aoe"/>
                                         </constraints>
@@ -324,7 +207,6 @@
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Date Completed:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="r4U-lI-cKz">
                                         <rect key="frame" x="123.5" y="144.5" width="76.5" height="14.5"/>
                                         <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="17"/>
-                                        <color key="textColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <datePicker contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" datePickerMode="date" translatesAutoresizingMaskIntoConstraints="NO" id="rR8-t0-687">
@@ -336,12 +218,10 @@
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Notes:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="mZN-RW-p4c">
                                         <rect key="frame" x="146.5" y="289" width="30" height="14"/>
                                         <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="17"/>
-                                        <color key="textColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <textView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="iZ4-ud-VgE">
                                         <rect key="frame" x="32.5" y="318" width="258.5" height="213"/>
-                                        <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                         <constraints>
                                             <constraint firstAttribute="width" constant="258.5" id="g2j-OW-gWq"/>
                                             <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="85" id="vy3-XS-7EB"/>
@@ -351,15 +231,12 @@
                                     </textView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="t5h-2R-Khl">
                                         <rect key="frame" x="108" y="546" width="107" height="37"/>
-                                        <color key="backgroundColor" red="0.0" green="0.0" blue="0.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstAttribute="width" constant="107" id="I2L-0T-gCF"/>
                                             <constraint firstAttribute="height" constant="37" id="lGN-eH-Bjv"/>
                                         </constraints>
                                         <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="17"/>
-                                        <state key="normal" title="Save Chore">
-                                            <color key="titleColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
-                                        </state>
+                                        <state key="normal" title="Save Chore"/>
                                         <connections>
                                             <action selector="savePressed:" destination="zm4-W2-AX7" eventType="touchUpInside" id="lsR-ev-ppR"/>
                                         </connections>
@@ -367,7 +244,6 @@
                                 </subviews>
                             </stackView>
                         </subviews>
-                        <color key="backgroundColor" white="0.66666666666666663" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                         <constraints>
                             <constraint firstItem="2Nv-8h-2AA" firstAttribute="top" secondItem="11T-22-BGx" secondAttribute="bottom" constant="20" id="mul-fR-VAn"/>
                             <constraint firstItem="11T-22-BGx" firstAttribute="top" secondItem="i7c-h5-Ewx" secondAttribute="bottom" constant="20" id="rUD-sj-cZY"/>
@@ -378,7 +254,6 @@
                     <navigationItem key="navigationItem" title="Add/Edit Chore" id="Cf8-zR-Pii">
                         <barButtonItem key="backBarButtonItem" title=" " id="ref-eP-QXh"/>
                         <barButtonItem key="rightBarButtonItem" systemItem="trash" id="7s4-Dh-Yxf">
-                            <color key="tintColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                             <connections>
                                 <action selector="deleteChore:" destination="zm4-W2-AX7" id="v57-NQ-soG"/>
                             </connections>
@@ -399,5 +274,4 @@
     <inferredMetricsTieBreakers>
         <segue reference="yu5-EB-E7Z"/>
     </inferredMetricsTieBreakers>
-    <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
 </document>

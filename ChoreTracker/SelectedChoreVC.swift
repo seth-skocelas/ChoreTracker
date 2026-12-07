@@ -24,6 +24,8 @@ class SelectedChoreVC: UIViewController, UITableViewDelegate, UITableViewDataSou
         
         tableView.delegate = self
         tableView.dataSource = self
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 64
         
         if let title = itemToEdit?.name {
             self.title = title
@@ -38,22 +40,16 @@ class SelectedChoreVC: UIViewController, UITableViewDelegate, UITableViewDataSou
         // Dispose of any resources that can be recreated.
     }
     
-    func configureCell (cell: SelectedChoreCell, indexPath: NSIndexPath){
+    func configureCell (cell: SelectedChoreCell, indexPath: IndexPath) {
         
-        let chore = controller.object(at: indexPath as IndexPath)
-        cell.configureCell(chore: chore)
+        cell.configureCell(chore: controller.object(at: indexPath))
         
     }
     
     
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         
-        if let objs = controller.fetchedObjects, objs.count > 0 {
-            
-            let chore = objs[indexPath.row]
-            performSegue(withIdentifier: "ChoreDetailsVC", sender: chore)
-            
-        }
+        performSegue(withIdentifier: "ChoreDetailsVC", sender: controller.object(at: indexPath))
         
     }
     
@@ -80,7 +76,7 @@ class SelectedChoreVC: UIViewController, UITableViewDelegate, UITableViewDataSou
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         
         let cell = tableView.dequeueReusableCell(withIdentifier: "SelectedChoreCell", for: indexPath) as! SelectedChoreCell
-        configureCell(cell: cell, indexPath: indexPath as NSIndexPath)
+        configureCell(cell: cell, indexPath: indexPath)
         return cell
         
     }
@@ -108,10 +104,6 @@ class SelectedChoreVC: UIViewController, UITableViewDelegate, UITableViewDataSou
         
         return 0
         
-    }
-    
-    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return 150
     }
     
     func attemptFetch() {
@@ -190,11 +182,9 @@ class SelectedChoreVC: UIViewController, UITableViewDelegate, UITableViewDataSou
                 
             }
         case.update:
-            if let indexPath = indexPath {
-                
-                let cell = tableView.cellForRow(at: indexPath) as! SelectedChoreCell
-                configureCell(cell: cell, indexPath: indexPath as NSIndexPath)
-                
+            if let indexPath = indexPath,
+               let cell = tableView.cellForRow(at: indexPath) as? SelectedChoreCell {
+                configureCell(cell: cell, indexPath: indexPath)
             }
             break
         case.move:

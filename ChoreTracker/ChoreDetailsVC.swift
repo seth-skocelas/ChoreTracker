@@ -35,13 +35,14 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
         
         notes.delegate = self
         
-        notes!.layer.borderWidth = 1
-        notes!.layer.borderColor = UIColor.black.cgColor
+        applyNotesStyling()
         
         if currentChoreType != nil {
             chores.append(currentChoreType!)
         } else if itemToEdit != nil {
-            chores.append((itemToEdit?.choreType)!)
+            if let type = itemToEdit?.choreType {
+                chores.append(type)
+            }
             loadItemData()
         } else {
             getChores()
@@ -50,6 +51,24 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     }
     
     
+    /// The notes box uses semantic colours. `CALayer.borderColor` is a static `CGColor` snapshot,
+    /// so the separator is resolved against the current trait collection and refreshed when the
+    /// appearance changes.
+    private func applyNotesStyling() {
+        notes.backgroundColor = .secondarySystemBackground
+        notes.layer.borderWidth = 1
+        notes.layer.borderColor = UIColor.separator.resolvedColor(with: notes.traitCollection).cgColor
+        notes.layer.cornerRadius = 8
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            applyNotesStyling()
+        }
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         
         super.viewDidAppear(animated)
@@ -111,36 +130,26 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     }
     
     
-    func getRecentChoreEvent(choreType: ChoreType) -> ChoreEvent {
-        
-        var chores = [ChoreEvent]()
+    /// The most recent logged event for a chore type, or nil when none is left. Returns nil
+    /// rather than inserting a throwaway `ChoreEvent` into the shared context.
+    func getRecentChoreEvent(choreType: ChoreType) -> ChoreEvent? {
         
         let fetchRequest: NSFetchRequest<ChoreEvent> = ChoreEvent.fetchRequest()
         let dateSort = NSSortDescriptor(key: "date", ascending: false)
         fetchRequest.sortDescriptors = [dateSort]
-        fetchRequest.predicate = NSPredicate(format: "choreType.name == %@", choreType.name!)
-        //fetchRequest.fetchLimit = 1
+        fetchRequest.predicate = NSPredicate(format: "date != nil and choreType.name == %@", choreType.name ?? "")
+        fetchRequest.fetchLimit = 1
         
         do {
             
-            chores = try context.fetch(fetchRequest)
+            return try context.fetch(fetchRequest).first
             
         } catch {
             
-            print("made it")
+            print("Failed to fetch the most recent event for \(choreType.name ?? "?"): \(error)")
+            return nil
             
         }
-        
-        if chores.count == 0 {
-            
-            let chore = ChoreEvent(context: context)
-            chore.choreType = choreType
-            
-            return chore
-            
-        }
-        
-        return chores[0]
         
     }
 
@@ -150,12 +159,14 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
         
         //This could be broken out into 2 functions to handle deletion updates separately
         
-        var choreTypes = [ChoreType]()
+        guard let name = chore.choreType?.name else { return }
         
         let fetchRequest: NSFetchRequest<ChoreType> = ChoreType.fetchRequest()
         let nameSort = NSSortDescriptor(key: "name", ascending: true)
         fetchRequest.sortDescriptors = [nameSort]
-        fetchRequest.predicate = NSPredicate(format: "name = %@", (chore.choreType?.name)!)
+        fetchRequest.predicate = NSPredicate(format: "name = %@", name)
+        
+        var choreTypes = [ChoreType]()
         
         do {
             
@@ -167,23 +178,17 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
             
         }
         
-        let currentChoreType = choreTypes[0]
+        guard let currentChoreType = choreTypes.first else { return }
         
-        if  ((currentChoreType.mostRecent == nil)) {
+        if isLastChoreType {
             
-            choreTypes[0].mostRecent = chore.date
+            currentChoreType.mostRecent = nil
             
-        } else if (onDelete && isLastChoreType) {
+        } else if let date = chore.date as Date?, onDelete || currentChoreType.mostRecent == nil || date > (currentChoreType.mostRecent as Date?) ?? date {
             
-            choreTypes[0].mostRecent = nil
-            
-        } else if (chore.date! as Date > currentChoreType.mostRecent! as Date) {
-            
-            choreTypes[0].mostRecent = chore.date
-            
-        } else if (onDelete) {
-            
-            choreTypes[0].mostRecent = chore.date
+            // After a delete the caller passes the new most recent event, so its date replaces
+            // the stored one outright rather than only winning a comparison against a stale value.
+            currentChoreType.mostRecent = chore.date
             
         }
         
@@ -269,19 +274,22 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     
     @IBAction func deleteChore(_ sender: UIBarButtonItem) {
         
-        if itemToEdit != nil {
+        if let itemToDelete = itemToEdit {
             
-            let currentChoreType = itemToEdit?.choreType
+            let currentChoreType = itemToDelete.choreType
             
-            context.delete(itemToEdit!)
+            context.delete(itemToDelete)
             ad.saveContext()
             
-            let mostRecentChoreEvent = getRecentChoreEvent(choreType: currentChoreType!)
-            
-            if mostRecentChoreEvent.date != nil {
-                updateMostRecentChoreTypeDate(chore: mostRecentChoreEvent, onDelete: true, isLastChoreType: false)
-            } else {
-                updateMostRecentChoreTypeDate(chore: mostRecentChoreEvent, onDelete: true, isLastChoreType: true)
+            if let choreType = currentChoreType {
+                
+                if let mostRecent = getRecentChoreEvent(choreType: choreType) {
+                    updateMostRecentChoreTypeDate(chore: mostRecent, onDelete: true, isLastChoreType: false)
+                } else {
+                    // No logged events are left for this chore type.
+                    choreType.mostRecent = nil
+                    ad.saveContext()
+                }
             }
     
         }

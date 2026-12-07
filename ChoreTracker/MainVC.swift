@@ -24,6 +24,8 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
         
         tableView.delegate = self
         tableView.dataSource = self
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 64
         
         if (!doChoreTypesExist()) {
             createChoreTypes()
@@ -44,26 +46,18 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
         // Dispose of any resources that can be recreated.
     }
     
-    func configureCell (cell: ChoreCell, indexPath: NSIndexPath){
+    func configureCell (cell: ChoreCell, indexPath: IndexPath) {
         
-        let choreType = controller.object(at: indexPath as IndexPath)
+        let choreType = controller.object(at: indexPath)
         
-        let chore = getRecentChoreEvent(choreType: choreType)
-        
-        
-        cell.configureCell(chore: chore)
+        cell.configureCell(choreType: choreType, recentEvent: getRecentChoreEvent(choreType: choreType))
         
     }
     
     
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         
-        if let objs = controller.fetchedObjects, objs.count > 0 {
-            
-            let chore = objs[indexPath.row]
-            performSegue(withIdentifier: "SelectedChoreVC", sender: chore)
-            
-        }
+        performSegue(withIdentifier: "SelectedChoreVC", sender: controller.object(at: indexPath))
         
     }
     
@@ -88,7 +82,7 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         
         let cell = tableView.dequeueReusableCell(withIdentifier: "ChoreCell", for: indexPath) as! ChoreCell
-        configureCell(cell: cell, indexPath: indexPath as NSIndexPath)
+        configureCell(cell: cell, indexPath: indexPath)
         return cell
         
     }
@@ -116,10 +110,6 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
         
         return 0
         
-    }
-    
-    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return 150
     }
     
     func attemptFetch() {
@@ -198,8 +188,8 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
         case.update:
             if let indexPath = indexPath {
                 
-                if let cell = tableView.cellForRow(at: indexPath) as! ChoreCell? {
-                    configureCell(cell: cell, indexPath: indexPath as NSIndexPath)
+                if let cell = tableView.cellForRow(at: indexPath) as? ChoreCell {
+                    configureCell(cell: cell, indexPath: indexPath)
                 }
             }
             break
@@ -244,36 +234,27 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
         
     }
     
-    func getRecentChoreEvent(choreType: ChoreType) -> ChoreEvent {
-        
-        var chores = [ChoreEvent]()
+    /// The most recent logged event for a chore type, or nil when it has never been logged.
+    /// Returns nil instead of inserting a throwaway `ChoreEvent`, which used to leave empty
+    /// events in the shared context for the next save to persist.
+    func getRecentChoreEvent(choreType: ChoreType) -> ChoreEvent? {
         
         let fetchRequest: NSFetchRequest<ChoreEvent> = ChoreEvent.fetchRequest()
         let dateSort = NSSortDescriptor(key: "date", ascending: false)
         fetchRequest.sortDescriptors = [dateSort]
-        fetchRequest.predicate = NSPredicate(format: "choreType.name == %@", choreType.name!)
-        //fetchRequest.fetchLimit = 1
+        fetchRequest.predicate = NSPredicate(format: "date != nil and choreType.name == %@", choreType.name ?? "")
+        fetchRequest.fetchLimit = 1
         
         do {
             
-            chores = try context.fetch(fetchRequest)
+            return try context.fetch(fetchRequest).first
             
         } catch {
             
-            print("made it")
+            print("Failed to fetch the most recent event for \(choreType.name ?? "?"): \(error)")
+            return nil
             
         }
-        
-        if chores.count == 0 {
-            
-            let chore = ChoreEvent(context: context)
-            chore.choreType = choreType
-            
-            return chore
-            
-        }
-        
-        return chores[0]
         
     }
     
