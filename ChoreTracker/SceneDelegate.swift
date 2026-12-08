@@ -24,9 +24,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController()
+        window.tintColor = Theme.accent
+        window.rootViewController = Self.initialRootViewController()
         self.window = window
         window.makeKeyAndVisible()
+
+        #if DEBUG
+        // `--debug-appearance=` / `--debug-content-size=` let a verification run reach any
+        // appearance or text size without tapping.
+        DebugLaunchOptions.apply(to: window)
+        #endif
 
         // A Home Screen quick action that launched the app now arrives here instead of
         // in `launchOptions[.shortcutItem]`.
@@ -61,7 +68,19 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         // Saving moved here from `applicationWillTerminate`, which scenes never call.
-        ad.saveContext()
+        ChoreStore.shared.saveSilently()
+    }
+
+    /// The screen the scene starts on. `--debug-verification` swaps in the Debug-only appearance
+    /// and Dynamic Type check; it is compiled out of Release builds.
+    private static func initialRootViewController() -> UIViewController {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains(DebugVerificationVC.launchArgument) {
+            return UINavigationController(rootViewController: DebugVerificationVC.fromLaunchArguments())
+        }
+        #endif
+        return UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController()
+            ?? UIViewController()
     }
 
     /// Opens the Add/Edit Chore screen from the "Add Completed Chore" quick action.

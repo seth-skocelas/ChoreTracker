@@ -23,8 +23,16 @@ class SelectedChoreCell: UITableViewCell {
     private let dayLabel = UILabel()
     private let noteLabel = UILabel()
 
-    private var noteTopConstraint: NSLayoutConstraint!
-    private var noteBottomConstraint: NSLayoutConstraint!
+    /// Same stacking rule as `ChoreCell`: one shared line, stacked from the accessibility sizes on.
+    private var inlineBaseline: NSLayoutConstraint!
+    private var inlineGap: NSLayoutConstraint!
+    private var stackedGap: NSLayoutConstraint!
+    private var noteTopFromWhen: NSLayoutConstraint!
+    private var noteTopFromDay: NSLayoutConstraint!
+    private var whenBottom: NSLayoutConstraint!
+    private var dayBottom: NSLayoutConstraint!
+    private var noteBottom: NSLayoutConstraint!
+    private var contentSizeRegistration: UITraitChangeRegistration?
 
     override func awakeFromNib() {
         super.awakeFromNib()
@@ -44,24 +52,38 @@ class SelectedChoreCell: UITableViewCell {
             contentView.addSubview(label)
         }
 
-        let guide = contentView.layoutMarginsGuide
-        noteTopConstraint = noteLabel.topAnchor.constraint(equalTo: whenLabel.bottomAnchor, constant: 4)
-        noteBottomConstraint = noteLabel.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
+        whenLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        dayLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        // Collapses the row to the "when" line when there is no note to show.
-        let whenBottomConstraint = whenLabel.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
-        whenBottomConstraint.priority = .defaultLow
+        let guide = contentView.layoutMarginsGuide
+
+        inlineBaseline = dayLabel.firstBaselineAnchor.constraint(equalTo: whenLabel.firstBaselineAnchor)
+        inlineGap = dayLabel.leadingAnchor.constraint(greaterThanOrEqualTo: whenLabel.trailingAnchor,
+                                                     constant: 12)
+        stackedGap = dayLabel.topAnchor.constraint(equalTo: whenLabel.bottomAnchor, constant: 2)
+        noteTopFromWhen = noteLabel.topAnchor.constraint(equalTo: whenLabel.bottomAnchor, constant: 4)
+        noteTopFromDay = noteLabel.topAnchor.constraint(equalTo: dayLabel.bottomAnchor, constant: 4)
+
+        whenBottom = whenLabel.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
+        whenBottom.priority = .defaultLow
+        dayBottom = dayLabel.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
+        dayBottom.priority = .defaultLow
+        noteBottom = noteLabel.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
+        noteBottom.priority = .defaultLow
 
         NSLayoutConstraint.activate([
             whenLabel.topAnchor.constraint(equalTo: guide.topAnchor),
             whenLabel.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            dayLabel.firstBaselineAnchor.constraint(equalTo: whenLabel.firstBaselineAnchor),
             dayLabel.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            dayLabel.leadingAnchor.constraint(greaterThanOrEqualTo: whenLabel.trailingAnchor, constant: 12),
-            whenBottomConstraint,
             noteLabel.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
             noteLabel.trailingAnchor.constraint(equalTo: guide.trailingAnchor)
         ])
+
+        applyLayout()
+
+        contentSizeRegistration = registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (cell: SelectedChoreCell, _) in
+            cell.applyLayout()
+        }
     }
 
     func configureCell(chore: ChoreEvent) {
@@ -76,7 +98,21 @@ class SelectedChoreCell: UITableViewCell {
         let notes = chore.notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         noteLabel.text = notes
         noteLabel.isHidden = notes.isEmpty
-        noteTopConstraint.isActive = !notes.isEmpty
-        noteBottomConstraint.isActive = !notes.isEmpty
+        applyLayout()
+    }
+
+    private func applyLayout() {
+        let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+
+        inlineBaseline.isActive = !stacked
+        inlineGap.isActive = !stacked
+        stackedGap.isActive = stacked
+
+        let hasNote = !noteLabel.isHidden
+        noteTopFromWhen.isActive = hasNote && !stacked
+        noteTopFromDay.isActive = hasNote && stacked
+        noteBottom.isActive = hasNote
+        whenBottom.isActive = !hasNote && !stacked
+        dayBottom.isActive = !hasNote && stacked
     }
 }

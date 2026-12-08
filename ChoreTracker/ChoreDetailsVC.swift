@@ -9,48 +9,71 @@
 import UIKit
 import CoreData
 
-
 class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDelegate, UITextViewDelegate {
 
+    @IBOutlet weak var scrollView: UIScrollView!
+    @IBOutlet weak var contentStack: UIStackView!
     @IBOutlet weak var chorePicker: UIPickerView!
     @IBOutlet weak var datePicker: UIDatePicker!
     @IBOutlet weak var notes: UITextView!
-    @IBOutlet var mainView: UIView!
-    
-    
+    @IBOutlet weak var saveButton: UIButton!
+
+    private let store = ChoreStore.shared
+
     var chores = [ChoreType]()
     var itemToEdit: ChoreEvent?
     var currentChoreType: ChoreType?
-    weak var activeTextView: UITextView?
-    var keyboardSize: CGSize?
-    var keyboardSizeRetrieved: Bool = false
-    
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        
-        mainView.bindToKeyboard()
-        
+
         chorePicker.delegate = self
         chorePicker.dataSource = self
-        
         notes.delegate = self
-        
+
         applyNotesStyling()
-        
-        if currentChoreType != nil {
-            chores.append(currentChoreType!)
-        } else if itemToEdit != nil {
-            if let type = itemToEdit?.choreType {
-                chores.append(type)
-            }
+        applyDynamicType()
+        configureScrolling()
+        observeAppearanceChanges()
+
+        if let currentChoreType {
+            chores.append(currentChoreType)
+        } else if let type = itemToEdit?.choreType {
+            chores.append(type)
             loadItemData()
         } else {
             getChores()
         }
-        
     }
-    
-    
+
+    /// The content used to ride on a `UIView.bindToKeyboard()` frame hack that moved the whole
+    /// view up by the keyboard's delta — which the simulator keyboard broke and which pushed the
+    /// top of the form off screen on short devices. The keyboard layout guide resizes the scroll
+    /// view instead, so content above the keyboard stays visible and anything taller scrolls.
+    ///
+    /// The content guide constraints are built here rather than in the storyboard: Interface
+    /// Builder cannot express a constraint whose second item is a scroll view's content guide, and
+    /// a hand-written one crashes at nib decode in `NSLayoutConstraint initWithCoder:`.
+    private func configureScrolling() {
+        view.keyboardLayoutGuide.usesBottomSafeArea = true
+        scrollView.keyboardDismissMode = .interactive
+        scrollView.alwaysBounceVertical = true
+
+        NSLayoutConstraint.activate([
+            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor,
+                                              constant: Theme.Spacing.md),
+            contentStack.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
+            contentStack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
+            contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor,
+                                                 constant: Theme.Spacing.md),
+            contentStack.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
+            // Tall enough to fill the screen, so the notes box (the one view with a low vertical
+            // hugging priority) absorbs the spare height instead of leaving a gap under Save.
+            contentStack.heightAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.heightAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+        ])
+    }
+
     /// The notes box uses semantic colours. `CALayer.borderColor` is a static `CGColor` snapshot,
     /// so the separator is resolved against the current trait collection and refreshed when the
     /// appearance changes.
@@ -58,287 +81,160 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
         notes.backgroundColor = .secondarySystemBackground
         notes.layer.borderWidth = 1
         notes.layer.borderColor = UIColor.separator.resolvedColor(with: notes.traitCollection).cgColor
-        notes.layer.cornerRadius = 8
+        notes.layer.cornerRadius = Theme.CornerRadius.control
     }
 
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
+    /// Storyboard labels and buttons opt into the text styles, and an explicitly built font would
+    /// not. Setting the flag here covers both, so the form grows with the user's text size.
+    private func applyDynamicType() {
+        for view in contentStack.arrangedSubviews {
+            if let label = view as? UILabel {
+                label.adjustsFontForContentSizeCategory = true
+            } else if let button = view as? UIButton {
+                button.titleLabel?.adjustsFontForContentSizeCategory = true
+            }
+        }
+        notes.font = Typography.body
+        notes.adjustsFontForContentSizeCategory = true
 
-        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-            applyNotesStyling()
+        // The stack fills the scroll view, and the notes box is the one view meant to absorb the
+        // height left over between the pickers and the Save button.
+        notes.setContentHuggingPriority(.defaultLow, for: .vertical)
+        notes.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+    }
+
+    /// The notes border is a static `CGColor`, so it is refreshed when the appearance flips.
+    /// `traitCollectionDidChange` is deprecated on the iOS 17 target; this is its replacement.
+    private func observeAppearanceChanges() {
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (vc: ChoreDetailsVC, _) in
+            vc.applyNotesStyling()
         }
     }
 
     override func viewDidAppear(_ animated: Bool) {
-        
         super.viewDidAppear(animated)
         notes.isScrollEnabled = false
-
     }
-    
-    
 
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
         // Dispose of any resources that can be recreated.
     }
-    
-    func pickerView(_ pickerView: UIPickerView, titleForRow row: Int, forComponent component: Int) -> String? {
-        
-        let chore = chores[row]
-        return chore.name
-        
-    }
-    
-    func pickerView(_ pickerView: UIPickerView, numberOfRowsInComponent component: Int) -> Int {
-        
-        return chores.count
-        
-    }
-    
+
+    // MARK: - Picker
+
     func numberOfComponents(in pickerView: UIPickerView) -> Int {
-        
-        return 1
-        
+        1
     }
-    
-    func pickerView(_ pickerView: UIPickerView, didSelectRow row: Int, inComponent component: Int) {
-        
-        
-        
+
+    func pickerView(_ pickerView: UIPickerView, numberOfRowsInComponent component: Int) -> Int {
+        chores.count
     }
-    
-    
+
+    func pickerView(_ pickerView: UIPickerView, titleForRow row: Int, forComponent component: Int) -> String? {
+        chores[row].name
+    }
+
+    /// The type currently selected in the picker, nil when the list is empty.
+    private func selectedChoreType() -> ChoreType? {
+        let row = chorePicker.selectedRow(inComponent: 0)
+        guard chores.indices.contains(row) else { return chores.first }
+        return chores[row]
+    }
+
+    // MARK: - Loading
+
     func getChores() {
-        
         let fetchRequest: NSFetchRequest<ChoreType> = ChoreType.fetchRequest()
-        let nameSort = NSSortDescriptor(key: "name", ascending: true)
-        fetchRequest.sortDescriptors = [nameSort]
-        
+        fetchRequest.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+
         do {
-            
-            self.chores = try context.fetch(fetchRequest)
-            
-            self.chorePicker.reloadAllComponents()
-            
+            chores = try store.fetch(fetchRequest)
+            chorePicker.reloadAllComponents()
         } catch {
-            
-            //handle this
-            
+            presentStoreError(error)
         }
-        
-    }
-    
-    
-    /// The most recent logged event for a chore type, or nil when none is left. Returns nil
-    /// rather than inserting a throwaway `ChoreEvent` into the shared context.
-    func getRecentChoreEvent(choreType: ChoreType) -> ChoreEvent? {
-        
-        let fetchRequest: NSFetchRequest<ChoreEvent> = ChoreEvent.fetchRequest()
-        let dateSort = NSSortDescriptor(key: "date", ascending: false)
-        fetchRequest.sortDescriptors = [dateSort]
-        fetchRequest.predicate = NSPredicate(format: "date != nil and choreType.name == %@", choreType.name ?? "")
-        fetchRequest.fetchLimit = 1
-        
-        do {
-            
-            return try context.fetch(fetchRequest).first
-            
-        } catch {
-            
-            print("Failed to fetch the most recent event for \(choreType.name ?? "?"): \(error)")
-            return nil
-            
-        }
-        
     }
 
-    
-    
-    func updateMostRecentChoreTypeDate (chore: ChoreEvent, onDelete: Bool, isLastChoreType: Bool) {
-        
-        //This could be broken out into 2 functions to handle deletion updates separately
-        
-        guard let name = chore.choreType?.name else { return }
-        
-        let fetchRequest: NSFetchRequest<ChoreType> = ChoreType.fetchRequest()
-        let nameSort = NSSortDescriptor(key: "name", ascending: true)
-        fetchRequest.sortDescriptors = [nameSort]
-        fetchRequest.predicate = NSPredicate(format: "name = %@", name)
-        
-        var choreTypes = [ChoreType]()
-        
-        do {
-            
-            choreTypes = try context.fetch(fetchRequest)
-            
-        } catch {
-            
-            //handle this
-            
-        }
-        
-        guard let currentChoreType = choreTypes.first else { return }
-        
-        if isLastChoreType {
-            
-            currentChoreType.mostRecent = nil
-            
-        } else if let date = chore.date as Date?, onDelete || currentChoreType.mostRecent == nil || date > (currentChoreType.mostRecent as Date?) ?? date {
-            
-            // After a delete the caller passes the new most recent event, so its date replaces
-            // the stored one outright rather than only winning a comparison against a stale value.
-            currentChoreType.mostRecent = chore.date
-            
-        }
-        
-        ad.saveContext()
+    func loadItemData() {
+        guard let chore = itemToEdit else { return }
 
-        
-        
+        if let date = chore.date as Date? {
+            datePicker.date = date
+        }
+        notes.text = chore.notes
+
+        if let type = chore.choreType,
+           let index = chores.firstIndex(where: { $0 === type }) {
+            chorePicker.selectRow(index, inComponent: 0, animated: false)
+        }
     }
-    
-    
-    
-    
+
+    // MARK: - Saving
 
     @IBAction func savePressed(_ sender: UIButton) {
-        
-        var chore: ChoreEvent!
-        
-        if itemToEdit == nil {
-            chore = ChoreEvent(context: context)
-        } else {
-            chore = itemToEdit
+        guard let chosenType = selectedChoreType() else {
+            let alert = UIAlertController(
+                title: "No chore to log",
+                message: "Add a chore from the home list first, then log it here.",
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+            return
         }
-        
-        chore.choreType = chores[chorePicker.selectedRow(inComponent: 0)]
-        chore.date = datePicker.date as NSDate?
-        
-        if let userNotes = notes.text {
-            
-            chore.notes = userNotes
-            
+
+        let chore = itemToEdit ?? ChoreEvent(context: store.viewContext)
+        let previousType = chore.choreType
+        chore.choreType = chosenType
+        chore.date = datePicker.date as NSDate
+        chore.notes = notes.text?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        do {
+            try store.save()
+            // The type this event used to belong to may have just lost its most recent entry.
+            if let previousType, previousType !== chosenType {
+                try store.refreshMostRecent(for: previousType)
+            }
+            try store.refreshMostRecent(for: chosenType)
+        } catch {
+            presentStoreError(error)
+            return
         }
-        
-        ad.saveContext()
-        
-        updateMostRecentChoreTypeDate(chore: chore, onDelete: false, isLastChoreType: false)
-        
+
         _ = navigationController?.popViewController(animated: true)
-        
-        
     }
-    
-    func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool
-    {
-        if(text == "\n")
-        {
-            view.endEditing(true)
+
+    @IBAction func deleteChore(_ sender: UIBarButtonItem) {
+        guard let itemToDelete = itemToEdit else {
+            _ = navigationController?.popViewController(animated: true)
+            return
+        }
+
+        do {
+            try store.delete(event: itemToDelete)
+        } catch {
+            presentStoreError(error)
+            return
+        }
+
+        _ = navigationController?.popViewController(animated: true)
+    }
+
+    // MARK: - Notes
+
+    func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        if text == "\n" {
+            textView.resignFirstResponder()
             return false
         }
-        else
-        {
-            return true
-        }
-    }
-    
-    
-    func loadItemData() {
-        
-        if let chore = itemToEdit {
-            
-            datePicker.date = chore.date! as Date
-            notes.text = chore.notes
-    
-            if let type = chore.choreType {
-                
-                var index = 0
-                repeat {
-                    
-                    let c = chores[index]
-                    if c.name == type.name {
-                        
-                        chorePicker.selectRow(index, inComponent: 0, animated: false)
-                        break
-                        
-                    }
-                    index += 1
-                } while (index < chores.count)
-                
-            }
-            
-        }
-        
-    }
-    
-    @IBAction func deleteChore(_ sender: UIBarButtonItem) {
-        
-        if let itemToDelete = itemToEdit {
-            
-            let currentChoreType = itemToDelete.choreType
-            
-            context.delete(itemToDelete)
-            ad.saveContext()
-            
-            if let choreType = currentChoreType {
-                
-                if let mostRecent = getRecentChoreEvent(choreType: choreType) {
-                    updateMostRecentChoreTypeDate(chore: mostRecent, onDelete: true, isLastChoreType: false)
-                } else {
-                    // No logged events are left for this chore type.
-                    choreType.mostRecent = nil
-                    ad.saveContext()
-                }
-            }
-    
-        }
-        
-        _ = navigationController?.popViewController(animated: true)
-        
-    }
-    
-    func textViewDidBeginEditing(_ textView: UITextView) {
-        
-        if (keyboardSizeRetrieved == true) {
-            
-            self.activeTextView = textView
-            //preventKeyboardFromBlockingText()
-            
-        }
-        
-    }
-    
-    func textViewDidEndEditing(_ textView: UITextView) {
-        
-        if (keyboardSizeRetrieved == true) {
-        
-            self.activeTextView = nil
-            
-        } else {
-            
-            keyboardSizeRetrieved = true
-            
-        }
-        
-    }
-    
-    private func textViewShouldReturn(textView: UITextView) -> Bool {
-        textView.resignFirstResponder()
         return true
     }
-    
-    
-    override func viewWillLayoutSubviews(){
-        
-        super.viewWillLayoutSubviews()
 
-        
+    func textViewDidBeginEditing(_ textView: UITextView) {
+        // The guide shrinks the scroll view as the keyboard rises; bring Save back into sight so
+        // the form can be submitted without hunting for it.
+        scrollView.scrollRectToVisible(saveButton.frame, animated: true)
     }
-    
-
-
-    
-    
 
 }

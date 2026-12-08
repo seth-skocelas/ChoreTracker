@@ -18,6 +18,12 @@ extension ChoreType {
 
     @NSManaged public var name: String?
     @NSManaged public var mostRecent: NSDate?
+    /// Days between expected completions. 0 means no schedule is set, so the chore is only a log.
+    @NSManaged public var intervalDays: Int32
+    /// An explicit next-completion date that overrides `intervalDays`, or nil when unset.
+    @NSManaged public var dueDate: Date?
+    /// When the type was archived. nil means it is active; archived types leave the home list.
+    @NSManaged public var archivedAt: Date?
     @NSManaged public var choreEvent: NSSet?
 
 }

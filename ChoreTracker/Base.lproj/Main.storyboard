@@ -190,12 +190,15 @@
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fillProportionally" alignment="center" spacing="15" translatesAutoresizingMaskIntoConstraints="NO" id="11T-22-BGx">
-                                <rect key="frame" x="26" y="64" width="323" height="583"/>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="svK-1a-Sc1">
+                                <rect key="frame" x="16" y="64" width="343" height="583"/>
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fill" alignment="fill" spacing="15" translatesAutoresizingMaskIntoConstraints="NO" id="11T-22-BGx">
+                                        <rect key="frame" x="0.0" y="0.0" width="343" height="583"/>
                                 <subviews>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Chore Type:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="XIY-zy-V0B">
                                         <rect key="frame" x="134.5" y="0.0" width="54" height="14.5"/>
-                                        <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="17"/>
+                                        <fontDescription key="fontDescription" style="body"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <pickerView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="gSP-bx-bxh">
@@ -206,7 +209,7 @@
                                     </pickerView>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Date Completed:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="r4U-lI-cKz">
                                         <rect key="frame" x="123.5" y="144.5" width="76.5" height="14.5"/>
-                                        <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="17"/>
+                                        <fontDescription key="fontDescription" style="body"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <datePicker contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" datePickerMode="date" translatesAutoresizingMaskIntoConstraints="NO" id="rR8-t0-687">
@@ -217,38 +220,39 @@
                                     </datePicker>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Notes:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="mZN-RW-p4c">
                                         <rect key="frame" x="146.5" y="289" width="30" height="14"/>
-                                        <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="17"/>
+                                        <fontDescription key="fontDescription" style="body"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <textView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="iZ4-ud-VgE">
                                         <rect key="frame" x="32.5" y="318" width="258.5" height="213"/>
                                         <constraints>
-                                            <constraint firstAttribute="width" constant="258.5" id="g2j-OW-gWq"/>
                                             <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="85" id="vy3-XS-7EB"/>
                                         </constraints>
-                                        <fontDescription key="fontDescription" name=".AppleSystemUIFont" family=".AppleSystemUIFont" pointSize="14"/>
+                                        <fontDescription key="fontDescription" style="body"/>
                                         <textInputTraits key="textInputTraits" autocapitalizationType="sentences"/>
                                     </textView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="t5h-2R-Khl">
                                         <rect key="frame" x="108" y="546" width="107" height="37"/>
                                         <constraints>
-                                            <constraint firstAttribute="width" constant="107" id="I2L-0T-gCF"/>
                                             <constraint firstAttribute="height" constant="37" id="lGN-eH-Bjv"/>
                                         </constraints>
-                                        <fontDescription key="fontDescription" name="LeagueGothic-Regular" family="League Gothic" pointSize="17"/>
+                                        <fontDescription key="fontDescription" style="body"/>
                                         <state key="normal" title="Save Chore"/>
                                         <connections>
                                             <action selector="savePressed:" destination="zm4-W2-AX7" eventType="touchUpInside" id="lsR-ev-ppR"/>
                                         </connections>
                                     </button>
                                 </subviews>
-                            </stackView>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                </constraints>
+                            </scrollView>
                         </subviews>
                         <constraints>
-                            <constraint firstItem="2Nv-8h-2AA" firstAttribute="top" secondItem="11T-22-BGx" secondAttribute="bottom" constant="20" id="mul-fR-VAn"/>
-                            <constraint firstItem="11T-22-BGx" firstAttribute="top" secondItem="i7c-h5-Ewx" secondAttribute="bottom" constant="20" id="rUD-sj-cZY"/>
-                            <constraint firstItem="11T-22-BGx" firstAttribute="leading" secondItem="kyq-DH-4kC" secondAttribute="leadingMargin" constant="10" id="vrP-zX-Yfj"/>
-                            <constraint firstAttribute="trailingMargin" secondItem="11T-22-BGx" secondAttribute="trailing" constant="10" id="wBb-af-fog"/>
+                            <constraint firstItem="svK-1a-Sc1" firstAttribute="top" secondItem="i7c-h5-Ewx" secondAttribute="bottom" id="svT-1a-top"/>
+                            <constraint firstItem="svK-1a-Sc1" firstAttribute="leading" secondItem="kyq-DH-4kC" secondAttribute="leadingMargin" id="svT-1a-lead"/>
+                            <constraint firstItem="svK-1a-Sc1" firstAttribute="trailing" secondItem="kyq-DH-4kC" secondAttribute="trailingMargin" id="svT-1a-trail"/>
                         </constraints>
                     </view>
                     <navigationItem key="navigationItem" title="Add/Edit Chore" id="Cf8-zR-Pii">
@@ -261,9 +265,11 @@
                     </navigationItem>
                     <connections>
                         <outlet property="chorePicker" destination="gSP-bx-bxh" id="MlV-kA-Uvg"/>
+                        <outlet property="contentStack" destination="11T-22-BGx" id="6tb-L9-pbL"/>
                         <outlet property="datePicker" destination="rR8-t0-687" id="uxv-Qb-ANL"/>
-                        <outlet property="mainView" destination="kyq-DH-4kC" id="6tb-L9-pbL"/>
                         <outlet property="notes" destination="iZ4-ud-VgE" id="vJF-qv-S1e"/>
+                        <outlet property="saveButton" destination="t5h-2R-Khl" id="svO-1a-btn"/>
+                        <outlet property="scrollView" destination="svK-1a-Sc1" id="svO-1a-scv"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="Kdq-MX-BRP" userLabel="First Responder" sceneMemberID="firstResponder"/>

@@ -123,6 +123,7 @@ Smallest change that fixes "unusable".
   and current APIs).
 - **Accept:** a debug-only appearance/toggle screen (or launch arg) that renders the app in light,
   dark, and max Dynamic Type for verification.
+- **Done:** see §6. Due-date fields (decision 5) were deferred to Phase 4.
 
 ### Phase 2 — Home screen redesign
 - Row = chore name, relative "last done", optional note preview, status chip (`Overdue 3d` /
@@ -169,6 +170,8 @@ Smallest change that fixes "unusable".
 
 ## 4. Decisions needed before Phase 1
 
+Locked on 2026-12-07, before any Phase 1 code: see §6.
+
 1. **Framework direction.** Recommend staying on UIKit and refreshing incrementally (Phases 0-3);
    a SwiftUI rewrite of the list + editors is a Phase 6 option once `ChoreStore` exists, since the
    data layer is the reusable part.
@@ -213,4 +216,43 @@ redesigned anyway.
   labels, all nine rows and the note line are legible in both appearances.
 
 Not touched by Phase 0 (deferred by the plan): the keyboard `frame` hack, the remaining force
-unwraps, `mostRecent` denormalization, `SummaryVC`, the section-blind `didSelectRowAt`.
+unwraps, `mostRecent` denormalization, `SummaryVC`, the section-blind `didSelectRowAt`. Phase 1
+removed the keyboard hack and the force unwraps; the rest is still open.
+
+---
+
+## 6. Phase 1 — what changed (2026-12-07)
+
+**Decisions.** 1 UIKit, refreshed incrementally (SwiftUI list + editors stay a Phase 6 option).
+2 Dark mode supported properly. 3 System font for body, League Gothic only on the nav title.
+4 Deployment target 15.0 → 17.0. 5 Due-date fields deferred to Phase 4, so this phase is tokens +
+data-layer safety only.
+
+| File | Change |
+| --- | --- |
+| `Assets.xcassets` | New colour sets `Accent`, `Overdue`, `DueToday`, `Done`, each with an explicit light and dark value. |
+| `Theme.swift` (new) | `Theme` (spacing, corner radii, accent + status tints resolved from the asset catalog with system fallbacks) and `Typography` (Dynamic Type text styles, the `UIFontMetrics`-scaled nav title, and a `label(_:color:alignment:)` helper that sets `adjustsFontForContentSizeCategory`). |
+| `ChoreStore.swift` (new) | Owns the `NSPersistentContainer`: store URL moved from the Library root into Application Support, load with automatic lightweight migration, `fetch(_:) throws`, `save() throws` (merge-on-conflict + rollback), `delete(_:)`, `newObject(_:)`, `transientContext()` for editors, and `isAvailable` / `loadError` so a broken store is reported instead of crashing. `AppDelegate` keeps `sharedModel` / `saveContext` as shims. An existing install's old store is left in place rather than moved. |
+| `ChoreTracker.xcdatamodeld` | `ChoreTracker2` added as the current model (same entities, no new fields yet) so the migration path is exercised before Phase 4 adds columns. |
+| Force unwraps | `ChoreType.name!` → `?? "Untitled chore"`, global `context` → `ChoreStore.shared`, `mostRecent!` → `?? []`, `date!` → `if let`, `persistentStores.first!.url` → `ChoreStore.storeURL`, `AppDelegate.awakeFromNib` logs the load failure instead of `fatalError`. |
+| `UIViewExt.swift` (deleted) | `bindToKeyboard()` (keyboard `frame` math) is gone; `ChoreDetailsVC` and `MainVC` pin their bottom anchors to `UIKeyboardLayoutGuide.keyboardAnchorGuide`. |
+| `ChoreCell.swift`, `SelectedChoreCell.swift` | Name keeps `.defaultHigh` horizontal compression resistance and the trailing time `.defaultLow`, so the time truncates before the chore name does; from `isAccessibilityCategory` the row stacks (name over time) and re-layouts through `registerForTraitChanges([UITraitPreferredContentSizeCategory.self])`. |
+| `Main.storyboard` | `adjustsFontForContentSizeCategory="YES"` plus a Dynamic Type `style` on the labels that still live in IB, and `accessibilityIdentifier` (`choreCell`, `selectedChoreCell`, `choreTitle`) because a prototype cell's built-in identifier is not queryable by XCUITest. |
+| `SceneDelegate.swift`, `HomeViewController.swift` | `DebugLaunchOptions` (`--debug-verification`, `--debug-appearance=light\|dark`, `--debug-content-size=large\|ax-large\|ax-xxxl`) applied to the window **after** `makeKeyAndVisible()` — setting `traitOverrides` before that silently drops the override — plus a debug bar button and a modal segue into the verification screen. |
+| `DebugVerificationVC.swift` (new, whole file inside `#if DEBUG`) | Appearance / Dynamic Type segmented controls, the four chip tints, a home-row preview that reflows at accessibility sizes, and the Core Data load status. "Open App" swaps in the real root controller so the overrides apply to the actual screens. |
+
+**Verification**
+- `xcodebuild build` Debug → `** BUILD SUCCEEDED **`; `-configuration Release` on
+  `generic/platform=iOS Simulator` → `** BUILD SUCCEEDED **`, which is what proves the debug screen
+  stays out of Release. Only the pre-existing warnings (storyboard "Plain Style unsupported",
+  AppIntents metadata) remain.
+- `./Scripts/run-ui-tests.sh` → 2/2 passing (`testLaunchAndAddChoreEvent`, `testQuickActionOpensAddScreen`).
+- iPhone 18 Pro screenshots: home light and dark at default type; home light and dark at
+  `.accessibilityExtraExtraExtraLarge` with stacked rows — names fully readable, sort control fits,
+  nothing clipped; verification screen light and dark at the same size.
+- `simctl spawn … log show --predicate 'eventMessage CONTAINS "Unable to simultaneously satisfy"'`
+  → no matches, so no broken constraint sets.
+
+**Still open after Phase 1:** `intervalDays` / `dueDate` / `archivedAt` (Phase 4), home sections and
+the `UIMenu` sort (Phase 2), sheet-based event editor (Phase 3), `SummaryVC` + Swift Charts
+(Phase 4), export/import and dead-file cleanup (Phase 5).
