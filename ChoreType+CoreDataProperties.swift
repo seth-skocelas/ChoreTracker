@@ -24,6 +24,9 @@ extension ChoreType {
     @NSManaged public var dueDate: Date?
     /// When the type was archived. nil means it is active; archived types leave the home list.
     @NSManaged public var archivedAt: Date?
+    /// Position in the user's manual order, assigned by Manage chores. Existing stores get one
+    /// assigned on first launch after this upgrade; ties fall back to the name.
+    @NSManaged public var sortIndex: Int32
     @NSManaged public var choreEvent: NSSet?
 
 }

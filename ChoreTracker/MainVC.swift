@@ -9,13 +9,55 @@
 import UIKit
 import CoreData
 
-class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFetchedResultsControllerDelegate {
+/// Home screen: the chore list grouped into due-status sections, with a sort menu in the nav bar,
+/// a one-tap Done button (and swipe) on every row, a Manage Chores sheet, and an empty state.
+///
+/// The list is fetched and grouped on each reload instead of riding an
+/// `NSFetchedResultsController`: the section model is derived state (status plus sort mode), and
+/// the list is small, so a plain fetch keeps the grouping logic in one readable place.
+class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
+
+    /// How the chores inside each section are ordered. Persisted, so the choice survives relaunch.
+    enum SortMode: String, CaseIterable {
+        case mostRecent
+        case name
+        case dueDate
+        case leastOften
+
+        var title: String {
+            switch self {
+            case .mostRecent: return "Most Recent"
+            case .name: return "Name"
+            case .dueDate: return "Due Date"
+            case .leastOften: return "Least Often"
+            }
+        }
+    }
+
+    private static let sortModeKey = "MainVC.sortMode"
 
     @IBOutlet weak var tableView: UITableView!
-    @IBOutlet weak var segment: UISegmentedControl!
 
     private let store = ChoreStore.shared
-    private var controller: NSFetchedResultsController<ChoreType>?
+    private var sortMode: SortMode = .mostRecent {
+        didSet { UserDefaults.standard.set(sortMode.rawValue, forKey: Self.sortModeKey) }
+    }
+
+    /// One display section: its header plus the chores that belong in it, already ordered.
+    private struct Section {
+        let choreSection: ChoreSection
+        let chores: [ChoreType]
+    }
+    private var sections: [Section] = []
+
+    private let sortItem = UIBarButtonItem(image: UIImage(systemName: "arrow.up.arrow.down"),
+                                           primaryAction: nil,
+                                           menu: nil)
+
+    /// Set while the editor opens from a long press, so the row selection that follows is ignored.
+    private var suppressSelection = false
+
+    private lazy var emptyStateView: UIView = makeEmptyStateView()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -23,10 +65,33 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
         tableView.delegate = self
         tableView.dataSource = self
         tableView.rowHeight = UITableView.automaticDimension
-        tableView.estimatedRowHeight = 64
+        tableView.estimatedRowHeight = 72
+
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Manage",
+                                                           style: .plain,
+                                                           target: self,
+                                                           action: #selector(openManageChores))
+        sortItem.accessibilityLabel = "Sort"
+        sortItem.menu = sortMenu
+        // The storyboard's "+" (log an event) stays rightmost; the sort menu sits to its left.
+        navigationItem.rightBarButtonItems = [sortItem] + (navigationItem.rightBarButtonItems ?? [])
+
+        if let saved = UserDefaults.standard.string(forKey: Self.sortModeKey),
+           let mode = SortMode(rawValue: saved) {
+            sortMode = mode
+        }
+
+        view.addSubview(emptyStateView)
+        NSLayoutConstraint.activate([
+            emptyStateView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            emptyStateView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            emptyStateView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            emptyStateView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+        ])
 
         guard let loadError = store.loadError else {
-            seedIfNeededAndFetch()
+            seedIfNeeded()
+            reloadSections()
             return
         }
         presentStoreError(loadError)
@@ -34,39 +99,155 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        tableView.reloadData()
+        // Edits made in the manage sheet, the details screen, or the selected-chore list show up
+        // here; the flag also clears the long-press selection suppression from that round trip.
+        suppressSelection = false
+        reloadSections()
     }
 
-    override func didReceiveMemoryWarning() {
-        super.didReceiveMemoryWarning()
-        // Dispose of any resources that can be recreated.
-    }
+    // MARK: - Data
 
-    /// Seeds the starting chore list on a brand-new store, then fetches. A failure is shown rather
-    /// than swallowed, because a fetch error used to be answered with "no chores exist", which
-    /// seeded a second copy of the list over a store that merely could not be read.
-    private func seedIfNeededAndFetch() {
+    /// Seeds the starting chore list on a brand-new store, and gives an upgraded store its manual
+    /// order. A failure is shown rather than swallowed, because a fetch error used to be answered
+    /// with "no chores exist", which seeded a second copy of the list over a store that merely
+    /// could not be read.
+    private func seedIfNeeded() {
         do {
             if try store.hasChoreTypes() == false {
                 try store.seedDefaultChoreTypes()
             }
+            try store.assignSortIndicesIfNeeded()
+        } catch {
+            presentStoreError(error)
+        }
+    }
+
+    /// Rebuilds the section model: group every active chore by its due status, drop empty
+    /// sections, and order within each section by the current sort mode.
+    private func reloadSections() {
+        guard store.isAvailable else { return }
+        do {
+            let allChores = try store.activeChoreTypes()
+            var grouped: [ChoreSection: [ChoreType]] = [:]
+            for chore in allChores {
+                grouped[ChoreStatusCalculator.status(for: chore).section, default: []].append(chore)
+            }
+            sections = ChoreSection.allCases.compactMap { section in
+                guard let chores = grouped[section], !chores.isEmpty else { return nil }
+                return Section(choreSection: section, chores: sortChores(chores))
+            }
+        } catch {
+            presentStoreError(error)
+        }
+        tableView.reloadData()
+        updateEmptyState()
+    }
+
+    /// Orders the chores inside one section. Ties always fall back to the name, so the list never
+    /// jitters between reloads.
+    private func sortChores(_ chores: [ChoreType]) -> [ChoreType] {
+        func byName(_ lhs: ChoreType, _ rhs: ChoreType) -> Bool {
+            (lhs.name ?? "") < (rhs.name ?? "")
+        }
+        switch sortMode {
+        case .mostRecent:
+            return chores.sorted { lhs, rhs in
+                let l = lhs.mostRecent.map { $0 as Date }
+                let r = rhs.mostRecent.map { $0 as Date }
+                switch (l, r) {
+                case let (left?, right?): return left > right
+                case let (left?, nil): return true
+                case (nil, let right?): return false
+                case (nil, nil): return byName(lhs, rhs)
+                }
+            }
+        case .name:
+            return chores.sorted(by: byName)
+        case .dueDate:
+            return chores.sorted { lhs, rhs in
+                let l = ChoreStatusCalculator.status(for: lhs).dueDate
+                let r = ChoreStatusCalculator.status(for: rhs).dueDate
+                switch (l, r) {
+                case let (left?, right?): return left < right
+                case let (left?, nil): return true
+                case (nil, let right?): return false
+                case (nil, nil): return byName(lhs, rhs)
+                }
+            }
+        case .leastOften:
+            // Longest interval first — done least often — with unscheduled chores last.
+            return chores.sorted { lhs, rhs in
+                let l = lhs.intervalDays
+                let r = rhs.intervalDays
+                guard l != r else { return byName(lhs, rhs) }
+                if l == 0 { return false }
+                if r == 0 { return true }
+                return l > r
+            }
+        }
+    }
+
+    // MARK: - Table view data source
+
+    func numberOfSections(in tableView: UITableView) -> Int {
+        sections.count
+    }
+
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        sections[section].choreSection.title
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        sections[section].chores.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        guard let cell = tableView.dequeueReusableCell(withIdentifier: "ChoreCell", for: indexPath) as? ChoreCell else {
+            return UITableViewCell()
+        }
+        let chore = sections[indexPath.section].chores[indexPath.row]
+        let recentEvent = try? store.mostRecentEvent(for: chore)
+        cell.configureCell(choreType: chore,
+                           recentEvent: recentEvent,
+                           status: ChoreStatusCalculator.status(for: chore))
+        cell.onDone = { [weak self] in self?.markDone(chore) }
+        cell.onLongPress = { [weak self] in
+            guard let self else { return }
+            self.suppressSelection = true
+            self.performSegue(withIdentifier: "ChoreDetailsVCNew", sender: chore)
+        }
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        guard !suppressSelection else { return }
+        let chore = sections[indexPath.section].chores[indexPath.row]
+        performSegue(withIdentifier: "SelectedChoreVC", sender: chore)
+    }
+
+    /// Swipe a row left to log it done — the same action as the row's Done button.
+    func tableView(_ tableView: UITableView,
+                   trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+        let chore = sections[indexPath.section].chores[indexPath.row]
+        let done = UIContextualAction(style: .normal, title: "Done") { [weak self] _, _, succeed in
+            self?.markDone(chore)
+            succeed(true)
+        }
+        done.backgroundColor = Theme.done
+        done.image = UIImage(systemName: "checkmark")
+        return UISwipeActionsConfiguration(actions: [done])
+    }
+
+    /// One-tap Done: logs today's entry for the chore, then refreshes so the row moves to the
+    /// section its new log puts it in.
+    private func markDone(_ chore: ChoreType) {
+        do {
+            try store.logEvent(for: chore)
         } catch {
             presentStoreError(error)
             return
         }
-        attemptFetch()
-    }
-
-    private func configureCell(_ cell: ChoreCell, at indexPath: IndexPath) {
-        guard let controller else { return }
-        let choreType = controller.object(at: indexPath)
-        let recentEvent = try? store.mostRecentEvent(for: choreType)
-        cell.configureCell(choreType: choreType, recentEvent: recentEvent)
-    }
-
-    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        guard let choreType = controller?.object(at: indexPath) else { return }
-        performSegue(withIdentifier: "SelectedChoreVC", sender: choreType)
+        reloadSections()
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
@@ -74,90 +255,86 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, NSFe
            let destination = segue.destination as? SelectedChoreVC,
            let chore = sender as? ChoreType {
             destination.itemToEdit = chore
+        } else if segue.identifier == "ChoreDetailsVCNew",
+                  let destination = segue.destination as? ChoreDetailsVC,
+                  let chore = sender as? ChoreType {
+            // Long press: the add screen opens pre-scoped to the pressed chore. The storyboard's
+            // "+" button passes no chore, so its picker keeps showing every chore type.
+            destination.currentChoreType = chore
         }
     }
 
-    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        guard let cell = tableView.dequeueReusableCell(withIdentifier: "ChoreCell", for: indexPath) as? ChoreCell else {
-            return UITableViewCell()
-        }
-        configureCell(cell, at: indexPath)
-        return cell
+    // MARK: - Sort menu
+
+    private var sortMenu: UIMenu {
+        UIMenu(title: "Sort Chores", children: SortMode.allCases.map { mode in
+            UIAction(title: mode.title,
+                     state: mode == sortMode ? .on : .off,
+                     handler: { [weak self] _ in
+                         guard let self, self.sortMode != mode else { return }
+                         self.sortMode = mode
+                         // Rebuild the menu so the checkmark moves to the new choice.
+                         self.sortItem.menu = self.sortMenu
+                         self.reloadSections()
+                     })
+        })
     }
 
-    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        controller?.sections?[section].numberOfObjects ?? 0
+    // MARK: - Manage sheet
+
+    @objc private func openManageChores() {
+        let manage = ManageChoresVC()
+        manage.onChanges = { [weak self] in self?.reloadSections() }
+        let nav = UINavigationController(rootViewController: manage)
+        nav.modalPresentationStyle = .pageSheet
+        nav.sheetPresentationController?.detents = [.medium(), .large()]
+        present(nav, animated: true)
     }
 
-    func numberOfSections(in tableView: UITableView) -> Int {
-        controller?.sections?.count ?? 0
+    // MARK: - Empty state
+
+    /// Shown when the store holds no active chore types at all: a centered prompt with the one
+    /// action that fixes it.
+    private func makeEmptyStateView() -> UIView {
+        let container = UIView()
+        container.isHidden = true
+
+        let symbol = UIImageView(image: UIImage(systemName: "checklist"))
+        symbol.tintColor = .secondaryLabel
+        symbol.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 44, weight: .light)
+        symbol.translatesAutoresizingMaskIntoConstraints = false
+
+        let label = UILabel()
+        label.text = "No chores yet"
+        label.font = .preferredFont(forTextStyle: .headline)
+        label.textColor = .secondaryLabel
+        label.textAlignment = .center
+        label.adjustsFontForContentSizeCategory = true
+        label.translatesAutoresizingMaskIntoConstraints = false
+
+        let button = UIButton(type: .system)
+        button.setTitle("Add Chores", for: .normal)
+        button.titleLabel?.font = .preferredFont(forTextStyle: .body)
+        button.addTarget(self, action: #selector(openManageChores), for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+
+        let stack = UIStackView(arrangedSubviews: [symbol, label, button])
+        stack.axis = .vertical
+        stack.spacing = Theme.Spacing.md
+        stack.alignment = .center
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: Theme.Spacing.lg),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -Theme.Spacing.lg),
+        ])
+        return container
     }
 
-    func attemptFetch() {
-        let fetchRequest: NSFetchRequest<ChoreType> = ChoreType.fetchRequest()
-        let dateSort = NSSortDescriptor(key: "mostRecent", ascending: false)
-        let nameSort = NSSortDescriptor(key: "name", ascending: true)
-
-        switch segment.selectedSegmentIndex {
-        case 0: fetchRequest.sortDescriptors = [dateSort, nameSort]
-        case 1: fetchRequest.sortDescriptors = [nameSort, dateSort]
-        default: fetchRequest.sortDescriptors = [dateSort, nameSort]
-        }
-
-        let controller = NSFetchedResultsController(
-            fetchRequest: fetchRequest,
-            managedObjectContext: store.viewContext,
-            sectionNameKeyPath: nil,
-            cacheName: nil
-        )
-        controller.delegate = self
-        self.controller = controller
-
-        do {
-            try controller.performFetch()
-        } catch {
-            presentStoreError(error)
-        }
+    private func updateEmptyState() {
+        emptyStateView.isHidden = !sections.isEmpty
     }
-
-    @IBAction func segmentChanged(_ sender: Any) {
-        attemptFetch()
-        tableView.reloadData()
-    }
-
-    func controllerWillChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
-        tableView.beginUpdates()
-    }
-
-    func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
-        tableView.endUpdates()
-    }
-
-    func controller(_ controller: NSFetchedResultsController<NSFetchRequestResult>, didChange anObject: Any, at indexPath: IndexPath?, for type: NSFetchedResultsChangeType, newIndexPath: IndexPath?) {
-        switch type {
-        case .insert:
-            if let indexPath = newIndexPath {
-                tableView.insertRows(at: [indexPath], with: .fade)
-            }
-        case .delete:
-            if let indexPath = indexPath {
-                tableView.deleteRows(at: [indexPath], with: .fade)
-            }
-        case .update:
-            if let indexPath = indexPath,
-               let cell = tableView.cellForRow(at: indexPath) as? ChoreCell {
-                configureCell(cell, at: indexPath)
-            }
-        case .move:
-            if let indexPath = indexPath {
-                tableView.deleteRows(at: [indexPath], with: .fade)
-            }
-            if let newIndexPath = newIndexPath {
-                tableView.insertRows(at: [newIndexPath], with: .fade)
-            }
-        @unknown default:
-            tableView.reloadData()
-        }
-    }
-
 }

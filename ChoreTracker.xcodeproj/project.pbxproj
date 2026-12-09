@@ -26,6 +26,8 @@
 		97AA00022F000001000000A2 /* ChoreStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00012F000001000000A1 /* ChoreStore.swift */; };
 		97AA00042F000001000000A4 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00032F000001000000A3 /* Theme.swift */; };
 		97AA00062F000001000000A6 /* DebugVerificationVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00052F000001000000A5 /* DebugVerificationVC.swift */; };
+		97AA00082F000001000000A8 /* ChoreStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00092F000001000000A9 /* ChoreStatus.swift */; };
+		97AA000A2F000001000000AA /* ManageChoresVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA000B2F000001000000AB /* ManageChoresVC.swift */; };
 		97CE88B61E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */; };
 		97CE88B71E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */; };
 		97CE88B81E08A9A400D1EFFF /* LeagueGothic-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B41E08A9A400D1EFFF /* LeagueGothic-Italic.ttf */; };
@@ -69,6 +71,8 @@
 		97AA00012F000001000000A1 /* ChoreStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreStore.swift; sourceTree = "<group>"; };
 		97AA00032F000001000000A3 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		97AA00052F000001000000A5 /* DebugVerificationVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugVerificationVC.swift; sourceTree = "<group>"; };
+		97AA00092F000001000000A9 /* ChoreStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreStatus.swift; sourceTree = "<group>"; };
+		97AA000B2F000001000000AB /* ManageChoresVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageChoresVC.swift; sourceTree = "<group>"; };
 		97AA00072F000001000000A7 /* ChoreTracker2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ChoreTracker2.xcdatamodel; sourceTree = "<group>"; };
 		97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-CondensedItalic.ttf"; sourceTree = "<group>"; };
 		97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-CondensedRegular.ttf"; sourceTree = "<group>"; };
@@ -178,6 +182,7 @@
 				97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */,
 				972A1C361DF3FDE500BADFED /* ChoreDetailsVC.swift */,
 				975A4A0F1E14B915003CD14D /* SelectedChoreVC.swift */,
+				97AA000B2F000001000000AB /* ManageChoresVC.swift */,
 			);
 			name = Controller;
 			sourceTree = "<group>";
@@ -196,6 +201,7 @@
 				97AA00012F000001000000A1 /* ChoreStore.swift */,
 				97AA00032F000001000000A3 /* Theme.swift */,
 				97AA00052F000001000000A5 /* DebugVerificationVC.swift */,
+				97AA00092F000001000000A9 /* ChoreStatus.swift */,
 			);
 			name = Support;
 			sourceTree = "<group>";
@@ -326,6 +332,8 @@
 				97AA00022F000001000000A2 /* ChoreStore.swift in Sources */,
 				97AA00042F000001000000A4 /* Theme.swift in Sources */,
 				97AA00062F000001000000A6 /* DebugVerificationVC.swift in Sources */,
+				97AA00082F000001000000A8 /* ChoreStatus.swift in Sources */,
+				97AA000A2F000001000000AA /* ManageChoresVC.swift in Sources */,
 				972A1C2E1DF3736800BADFED /* ChoreType+CoreDataClass.swift in Sources */,
 				9725747C1E03BD920055B971 /* Date+getElapsedInterval.swift in Sources */,
 				971C46111E173D270073EFB1 /* SelectedChoreCell.swift in Sources */,

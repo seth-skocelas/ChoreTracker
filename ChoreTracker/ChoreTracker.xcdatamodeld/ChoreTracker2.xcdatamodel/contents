@@ -11,6 +11,7 @@
         <attribute name="intervalDays" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
         <attribute name="mostRecent" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="name" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="sortIndex" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES" syncable="YES"/>
         <relationship name="choreEvent" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="ChoreEvent" inverseName="choreType" inverseEntity="ChoreEvent" syncable="YES"/>
     </entity>
     <elements>

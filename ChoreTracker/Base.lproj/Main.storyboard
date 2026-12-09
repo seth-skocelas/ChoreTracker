@@ -46,16 +46,6 @@
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <segmentedControl opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="top" segmentControlStyle="plain" selectedSegmentIndex="0" translatesAutoresizingMaskIntoConstraints="NO" id="JqX-ia-JZ1">
-                                <rect key="frame" x="91" y="59" width="193" height="32"/>
-                                <segments>
-                                    <segment title="Most Recent"/>
-                                    <segment title="Chore Name"/>
-                                </segments>
-                                <connections>
-                                    <action selector="segmentChanged:" destination="BYZ-38-t0r" eventType="valueChanged" id="f3O-Xf-Jb3"/>
-                                </connections>
-                            </segmentedControl>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" dataMode="prototypes" style="plain" separatorStyle="singleLineElegant" rowHeight="60" sectionHeaderHeight="28" sectionFooterHeight="28" translatesAutoresizingMaskIntoConstraints="NO" id="vBi-fy-zbM">
                                 <rect key="frame" x="16" y="105" width="343" height="554"/>
                                 <prototypes>
@@ -71,11 +61,9 @@
                             </tableView>
                         </subviews>
                         <constraints>
-                            <constraint firstItem="vBi-fy-zbM" firstAttribute="top" secondItem="JqX-ia-JZ1" secondAttribute="bottom" constant="15" id="2Ez-c3-Eic"/>
+                            <constraint firstItem="vBi-fy-zbM" firstAttribute="top" secondItem="y3c-jy-aDJ" secondAttribute="bottom" constant="15" id="2Ez-c3-Eic"/>
                             <constraint firstItem="vBi-fy-zbM" firstAttribute="centerX" secondItem="8bC-Xf-vdC" secondAttribute="centerX" id="3QG-Ll-NDq"/>
                             <constraint firstItem="vBi-fy-zbM" firstAttribute="leading" secondItem="8bC-Xf-vdC" secondAttribute="leadingMargin" id="IgG-IW-wjQ"/>
-                            <constraint firstItem="JqX-ia-JZ1" firstAttribute="top" secondItem="y3c-jy-aDJ" secondAttribute="bottom" constant="15" id="Scf-y0-AtA"/>
-                            <constraint firstItem="JqX-ia-JZ1" firstAttribute="centerX" secondItem="8bC-Xf-vdC" secondAttribute="centerX" id="Ylb-sE-RDr"/>
                             <constraint firstItem="vBi-fy-zbM" firstAttribute="trailing" secondItem="8bC-Xf-vdC" secondAttribute="trailingMargin" id="ll9-1n-r5q"/>
                             <constraint firstItem="wfy-db-euE" firstAttribute="top" secondItem="vBi-fy-zbM" secondAttribute="bottom" constant="8" id="td5-pv-c9r"/>
                         </constraints>
@@ -89,7 +77,6 @@
                         </barButtonItem>
                     </navigationItem>
                     <connections>
-                        <outlet property="segment" destination="JqX-ia-JZ1" id="3UE-lD-8Yg"/>
                         <outlet property="tableView" destination="vBi-fy-zbM" id="wgO-DB-UuZ"/>
                         <segue destination="XU5-ss-Fr9" kind="show" identifier="SelectedChoreVC" id="A4d-fJ-mD0"/>
                     </connections>
@@ -122,7 +109,6 @@
                                             <segment title="Oldest"/>
                                         </segments>
                                         <connections>
-                                            <action selector="segmentChanged:" destination="BYZ-38-t0r" eventType="valueChanged" id="NBL-9s-sz9"/>
                                             <action selector="segmentChanged:" destination="XU5-ss-Fr9" eventType="valueChanged" id="h8Q-vk-25E"/>
                                         </connections>
                                     </segmentedControl>

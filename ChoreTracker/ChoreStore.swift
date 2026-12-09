@@ -138,18 +138,125 @@ final class ChoreStore {
         try fetch(ChoreType.fetchRequest()).isEmpty == false
     }
 
-    /// The starting chore list for a brand-new store. Phase 2 moves this to user-owned data.
+    /// The starting chore list for a brand-new store: the classic defaults with sensible
+    /// intervals. "Misc." deliberately ships without a schedule — it is the log-only catch-all.
+    static let defaultChoreSeeds: [(name: String, intervalDays: Int32)] = [
+        ("Vacuum", 7), ("Mop", 14), ("Kitchen", 3), ("Dishwasher", 3), ("Bathroom", 7),
+        ("Laundry", 7), ("Groceries", 7), ("Misc.", 0), ("Dusting", 14),
+    ]
+
     func seedDefaultChoreTypes() throws {
-        for name in Self.defaultChoreNames {
+        for (index, seed) in Self.defaultChoreSeeds.enumerated() {
             let choreType = ChoreType(context: viewContext)
-            choreType.name = name
+            choreType.name = seed.name
+            choreType.intervalDays = seed.intervalDays
+            choreType.sortIndex = Int32(index)
+        }
+        try save()
+        // A fresh store seeds its own order, so the upgrade backfill below has nothing to do.
+        UserDefaults.standard.set(true, forKey: Self.sortIndexAssignedKey)
+    }
+
+    // MARK: - Phase 2: the chore list itself is user data
+
+    private static let sortIndexAssignedKey = "ChoreStore.sortIndicesAssigned"
+
+    /// Gives every chore type a manual-order position. Stores written before `sortIndex` existed
+    /// get one here, alphabetically — the order the list has always shown; ties fall back to the
+    /// name. Runs once per install; a fresh store seeds its own indices.
+    func assignSortIndicesIfNeeded() throws {
+        guard !UserDefaults.standard.bool(forKey: Self.sortIndexAssignedKey) else { return }
+        let request: NSFetchRequest<ChoreType> = ChoreType.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        let choreTypes = try fetch(request)
+        for (index, choreType) in choreTypes.enumerated() {
+            choreType.sortIndex = Int32(index)
+        }
+        try save()
+        UserDefaults.standard.set(true, forKey: Self.sortIndexAssignedKey)
+    }
+
+    /// Active chore types — not archived — in the user's manual order, then by name.
+    func activeChoreTypes() throws -> [ChoreType] {
+        let request: NSFetchRequest<ChoreType> = ChoreType.fetchRequest()
+        request.predicate = NSPredicate(format: "archivedAt == nil")
+        request.sortDescriptors = [NSSortDescriptor(key: "sortIndex", ascending: true),
+                                   NSSortDescriptor(key: "name", ascending: true)]
+        return try fetch(request)
+    }
+
+    /// Archived chore types, by name. They leave the home list but keep their log history.
+    func archivedChoreTypes() throws -> [ChoreType] {
+        let request: NSFetchRequest<ChoreType> = ChoreType.fetchRequest()
+        request.predicate = NSPredicate(format: "archivedAt != nil")
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        return try fetch(request)
+    }
+
+    /// Adds a chore type at the end of the manual order.
+    @discardableResult
+    func createChoreType(name rawName: String) throws -> ChoreType {
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nextIndex = Int32(try activeChoreTypes().count)
+        let choreType = ChoreType(context: viewContext)
+        choreType.name = name.isEmpty ? "Untitled chore" : name
+        choreType.sortIndex = nextIndex
+        try save()
+        return choreType
+    }
+
+    /// Renames a chore type. An empty name is ignored rather than blanking the row.
+    func renameChoreType(_ choreType: ChoreType, to rawName: String) throws {
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        choreType.name = name
+        try save()
+    }
+
+    /// Sets the "every N days" schedule. 0 clears it — and any explicit due date, which would
+    /// otherwise keep overriding the new schedule — so the chore stops being due until a new
+    /// schedule is set.
+    func setSchedule(for choreType: ChoreType, intervalDays: Int32?) throws {
+        let interval = max(0, intervalDays ?? 0)
+        choreType.intervalDays = interval
+        if interval == 0 {
+            choreType.dueDate = nil
         }
         try save()
     }
 
-    static let defaultChoreNames = [
-        "Vacuum", "Mop", "Kitchen", "Dishwasher", "Bathroom", "Laundry", "Groceries", "Misc.", "Dusting"
-    ]
+    /// Hides a chore type from the home list without touching its log history.
+    func archiveChoreType(_ choreType: ChoreType) throws {
+        choreType.archivedAt = Date()
+        try save()
+    }
+
+    /// Brings an archived chore type back to the home list.
+    func unarchiveChoreType(_ choreType: ChoreType) throws {
+        choreType.archivedAt = nil
+        try save()
+    }
+
+    /// Deletes a chore type and its logged events. The relationship nullifies rather than
+    /// cascades, so the events are deleted explicitly instead of being left orphaned in the store.
+    func deleteChoreType(_ choreType: ChoreType) throws {
+        let request: NSFetchRequest<ChoreEvent> = ChoreEvent.fetchRequest()
+        request.predicate = NSPredicate(format: "choreType = %@", choreType)
+        for event in try fetch(request) {
+            viewContext.delete(event)
+        }
+        viewContext.delete(choreType)
+        try save()
+    }
+
+    /// Persists a new manual order: `sortIndex` becomes each type's position, so the order
+    /// survives relaunch and matches what Manage chores shows.
+    func reorderChoreTypes(_ orderedTypes: [ChoreType]) throws {
+        for (index, choreType) in orderedTypes.enumerated() {
+            choreType.sortIndex = Int32(index)
+        }
+        try save()
+    }
 
     /// Notes are stored trimmed, and an empty note is stored as nil rather than "".
     private static func normalizedNotes(_ notes: String?) -> String? {

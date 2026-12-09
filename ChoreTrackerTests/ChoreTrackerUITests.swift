@@ -44,13 +44,22 @@ final class ChoreTrackerUITests: XCTestCase {
         // Home screen: the scene delegate must have built the window and shown MainVC.
         let homeBar = app.navigationBars["MyChoreTracker"]
         XCTAssertTrue(homeBar.waitForExistence(timeout: 15), "home screen never appeared")
-        XCTAssertTrue(app.buttons["Most Recent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Sort"].waitForExistence(timeout: 5), "sort control missing")
 
         let homeCells = app.tables.cells
         XCTAssertTrue(homeCells.firstMatch.waitForExistence(timeout: 5), "no seeded chore types")
 
-        // Sort by name so the first row is deterministic.
-        app.buttons["Chore Name"].tap()
+        // Sort by name via the nav-bar sort menu so the first row is deterministic.
+        app.buttons["Sort"].tap()
+        let namePredicate = NSPredicate(format: "label == 'Name'")
+        let nameItem = app.cells.matching(namePredicate).firstMatch
+        let nameButton = app.buttons.matching(namePredicate).firstMatch
+        if nameItem.waitForExistence(timeout: 5) {
+            nameItem.tap()
+        } else {
+            XCTAssertTrue(nameButton.waitForExistence(timeout: 5), "sort menu never showed the Name item")
+            nameButton.tap()
+        }
 
         // Open the first chore type -> SelectedChoreVC (its own sort control says "Oldest").
         homeCells.firstMatch.tap()
