@@ -104,6 +104,31 @@ final class ChoreStore {
         return event
     }
 
+    /// Creates or updates an event from editor input and saves. The store owns `mostRecent`
+    /// maintenance: whichever types gain or lose an entry get re-derived here, so no screen has
+    /// to remember to refresh anything.
+    ///
+    /// - Throws: the save failure, so the caller can surface it instead of losing the entry.
+    @discardableResult
+    func save(event existing: ChoreEvent?,
+              type chosenType: ChoreType,
+              date: Date,
+              notes: String?) throws -> ChoreEvent {
+        let event = existing ?? ChoreEvent(context: viewContext)
+        let previousType = event.choreType
+        event.choreType = chosenType
+        event.date = date as NSDate
+        event.notes = Self.normalizedNotes(notes)
+
+        try refreshMostRecent(for: chosenType)
+        // The type this event used to belong to may have just lost its most recent entry.
+        if let previousType, previousType !== chosenType {
+            try refreshMostRecent(for: previousType)
+        }
+        try save()
+        return event
+    }
+
     /// Deletes an event and keeps its type's `mostRecent` in step.
     func delete(event: ChoreEvent) throws {
         let owner = event.choreType
@@ -115,18 +140,44 @@ final class ChoreStore {
         }
     }
 
+    /// Everything needed to put a deleted event back: the store keeps no reference to the
+    /// deleted object itself, so undo carries a plain snapshot instead.
+    struct EventSnapshot {
+        let choreType: ChoreType
+        let date: Date?
+        let notes: String?
+    }
+
+    /// Deletes an event and returns enough to recreate it, so the caller can offer undo.
+    /// An event with no chore type cannot be recreated, so it deletes without a snapshot.
+    func deleteWithSnapshot(event: ChoreEvent) throws -> EventSnapshot? {
+        guard let choreType = event.choreType else {
+            try delete(event: event)
+            return nil
+        }
+        let snapshot = EventSnapshot(choreType: choreType,
+                                     date: event.date as Date?,
+                                     notes: event.notes)
+        try delete(event: event)
+        return snapshot
+    }
+
+    /// Recreates a deleted event from its snapshot (undo) and saves.
+    @discardableResult
+    func restore(snapshot: EventSnapshot) throws -> ChoreEvent {
+        let event = ChoreEvent(context: viewContext)
+        event.choreType = snapshot.choreType
+        event.date = snapshot.date as NSDate?
+        event.notes = snapshot.notes
+        try refreshMostRecent(for: snapshot.choreType)
+        try save()
+        return event
+    }
+
     /// Re-derives a chore type's denormalized `mostRecent` from its events, so the value stays
     /// correct however an event was added or removed.
     func refreshMostRecent(for choreType: ChoreType) throws {
         choreType.mostRecent = try mostRecentEvent(for: choreType)?.date
-    }
-
-    /// Sets a type's `mostRecent` to nil when it has no logged events left.
-    func clearMostRecentIfNeeded(for choreType: ChoreType) throws {
-        if try mostRecentEvent(for: choreType) == nil {
-            choreType.mostRecent = nil
-            try save()
-        }
     }
 
     // MARK: - First launch seeding

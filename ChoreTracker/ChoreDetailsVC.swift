@@ -9,6 +9,12 @@
 import UIKit
 import CoreData
 
+/// The add/edit entry form, presented as a page sheet from every entry point (home "+", home
+/// long-press, the chore history's "+" and row taps, and the quick action) rather than pushed as
+/// a full screen.
+///
+/// The form is notes-first: logging a chore is one tap from the home list, so the editor's job
+/// is mostly "add a note, or fix the date" — the notes box sits at the top where the eye lands.
 class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDelegate, UITextViewDelegate {
 
     @IBOutlet weak var scrollView: UIScrollView!
@@ -24,6 +30,28 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     var itemToEdit: ChoreEvent?
     var currentChoreType: ChoreType?
 
+    /// Called after a successful save or delete, so the presenting screen can refresh while the
+    /// sheet is still open (a sheet does not re-trigger the presenter's appearance callbacks).
+    var onChanges: (() -> Void)?
+
+    /// Called after the sheet has dismissed, with the deleted event's snapshot, so the presenter
+    /// can offer undo where the user lands.
+    var onEventDeleted: ((ChoreStore.EventSnapshot) -> Void)?
+
+    /// Called once the sheet has fully dismissed, whatever the reason (Done, save, delete). A
+    /// sheet does not re-trigger the presenter's appearance callbacks, so the presenter uses this
+    /// to reset any state it set while opening the editor.
+    var onDismiss: (() -> Void)?
+
+    /// Keeps the Save button reachable while the notes box is being edited (see `configureScrolling`).
+    private var keyboardObserver: NSObjectProtocol?
+    private var keyboardHideObserver: NSObjectProtocol?
+
+    /// The scroll view's bottom edge. The keyboard layout guide does not track inside the sheet
+    /// presentation, so this is driven from the keyboard frames directly (see
+    /// `adjustBottomForKeyboard`).
+    private var scrollViewBottom: NSLayoutConstraint!
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -33,6 +61,7 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
 
         applyNotesStyling()
         applyDynamicType()
+        configureNavigationBar()
         configureScrolling()
         observeAppearanceChanges()
 
@@ -46,32 +75,112 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
         }
     }
 
+    deinit {
+        if let keyboardObserver {
+            NotificationCenter.default.removeObserver(keyboardObserver)
+        }
+        if let keyboardHideObserver {
+            NotificationCenter.default.removeObserver(keyboardHideObserver)
+        }
+    }
+
+    /// A sheet has no back button to fall back on, so the bar gets an explicit Done; the trash
+    /// only makes sense when there is an entry to delete.
+    private func configureNavigationBar() {
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done,
+                                                           target: self,
+                                                           action: #selector(dismissSheet))
+        navigationItem.rightBarButtonItem?.isHidden = itemToEdit == nil
+        navigationItem.rightBarButtonItem?.accessibilityLabel = "Delete entry"
+    }
+
+    @objc private func dismissSheet() {
+        dismiss(animated: true)
+    }
+
     /// The content used to ride on a `UIView.bindToKeyboard()` frame hack that moved the whole
     /// view up by the keyboard's delta — which the simulator keyboard broke and which pushed the
-    /// top of the form off screen on short devices. The keyboard layout guide resizes the scroll
-    /// view instead, so content above the keyboard stays visible and anything taller scrolls.
+    /// top of the form off screen on short devices. The scroll view's bottom is instead lifted to
+    /// the keyboard's top edge, so content above the keyboard stays visible and anything taller
+    /// scrolls.
     ///
     /// The content guide constraints are built here rather than in the storyboard: Interface
     /// Builder cannot express a constraint whose second item is a scroll view's content guide, and
     /// a hand-written one crashes at nib decode in `NSLayoutConstraint initWithCoder:`.
     private func configureScrolling() {
-        view.keyboardLayoutGuide.usesBottomSafeArea = true
         scrollView.keyboardDismissMode = .interactive
         scrollView.alwaysBounceVertical = true
 
+        // The keyboard layout guide does not track the keyboard inside this sheet presentation,
+        // so the bottom is a plain constraint whose constant `adjustBottomForKeyboard` drives
+        // from the keyboard notification frames — the classic pattern, reliable in every
+        // presentation context.
+        scrollViewBottom = scrollView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         NSLayoutConstraint.activate([
             contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor,
                                               constant: Theme.Spacing.md),
             contentStack.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
             contentStack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
             contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor,
-                                                 constant: Theme.Spacing.md),
+                                                 constant: -Theme.Spacing.md),
             contentStack.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
             // Tall enough to fill the screen, so the notes box (the one view with a low vertical
             // hugging priority) absorbs the spare height instead of leaving a gap under Save.
-            contentStack.heightAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.heightAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            // The padding the stack carries (top + bottom margins) is subtracted, otherwise the
+            // stretched content ends up 2x the padding taller than the frame and Save rests 16 pt
+            // below the fold.
+            contentStack.heightAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.heightAnchor,
+                                                 constant: -2 * Theme.Spacing.md),
+            scrollViewBottom,
         ])
+
+        // The notes box sits at the top of a tall form, so once the keyboard rises the Save button
+        // can slide under it. Re-scroll when the keyboard finishes rising, and again on every
+        // layout pass while it is up (`viewDidLayoutSubviews`) — the sheet growing and the bottom
+        // constraint animating each trigger passes that can otherwise leave Save tucked away.
+        keyboardObserver = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            self?.adjustBottomForKeyboard(note)
+            self?.scrollSaveIntoView(animated: true)
+        }
+        keyboardHideObserver = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            self?.adjustBottomForKeyboard(note)
+        }
+    }
+
+    /// Lifts the scroll view's bottom to the keyboard's top edge, animated in step with the
+    /// keyboard. With the keyboard away the frame sits below the view, which lifts nothing.
+    /// Notifications that arrive while the sheet is dismissing carry transition frames — skip
+    /// them instead of computing a lift from garbage.
+    private func adjustBottomForKeyboard(_ notification: Notification) {
+        guard let endFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+              view.bounds.height > 0,
+              view.window != nil, !isBeingDismissed else { return }
+        let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
+        let keyboardInView = view.convert(endFrame, from: nil)
+        let safeBottom = view.bounds.maxY - view.safeAreaInsets.bottom
+        let lift = max(0, safeBottom - keyboardInView.minY)
+        let target = -lift
+        guard scrollViewBottom.constant != target else { return }
+
+        UIView.animate(withDuration: duration,
+                       delay: 0,
+                       options: [.beginFromCurrentState]) {
+            self.scrollViewBottom.constant = target
+            self.view.layoutIfNeeded()
+        }
+    }
+
+    /// Brings the Save button into the scroll view's visible area, but only while the notes box
+    /// is the first responder — the date picker and chore picker do not raise the keyboard, and
+    /// yanking the content around during ordinary scrolling would be worse than the gap.
+    private func scrollSaveIntoView(animated: Bool) {
+        guard notes.isFirstResponder, scrollView.window != nil else { return }
+        let saveRect = saveButton.convert(saveButton.bounds, to: scrollView)
+        scrollView.scrollRectToVisible(saveRect, animated: animated)
     }
 
     /// The notes box uses semantic colours. `CALayer.borderColor` is a static `CGColor` snapshot,
@@ -114,6 +223,25 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         notes.isScrollEnabled = false
+    }
+
+    /// Safety net for the keyboard re-scroll: the sheet growing and the keyboard guide
+    /// updating each trigger further layout passes after `keyboardDidShow` has fired, which
+    /// can leave Save tucked behind the keyboard. While the notes box is being edited, keep
+    /// it in the visible area on every pass; manual scrolling triggers no layout pass, so
+    /// this never fights the user.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        scrollSaveIntoView(animated: false)
+    }
+
+    /// Fires once as the sheet slides away, so the presenter can reset state it set on open.
+    /// `isBeingDismissed` keeps a transient overlay (like the delete confirmation) from counting.
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed {
+            onDismiss?()
+        }
     }
 
     override func didReceiveMemoryWarning() {
@@ -159,6 +287,8 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     func loadItemData() {
         guard let chore = itemToEdit else { return }
 
+        // A legacy event can have no date (the pre-Phase-0 bug fabricated them); the picker then
+        // keeps its default of "now" and saving gives the event a real date instead of crashing.
         if let date = chore.date as Date? {
             datePicker.date = date
         }
@@ -184,41 +314,57 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
             return
         }
 
-        let chore = itemToEdit ?? ChoreEvent(context: store.viewContext)
-        let previousType = chore.choreType
-        chore.choreType = chosenType
-        chore.date = datePicker.date as NSDate
-        chore.notes = notes.text?.trimmingCharacters(in: .whitespacesAndNewlines)
-
         do {
-            try store.save()
-            // The type this event used to belong to may have just lost its most recent entry.
-            if let previousType, previousType !== chosenType {
-                try store.refreshMostRecent(for: previousType)
-            }
-            try store.refreshMostRecent(for: chosenType)
+            // The store owns `mostRecent` re-derivation; the editor only supplies the inputs.
+            try store.save(event: itemToEdit,
+                           type: chosenType,
+                           date: datePicker.date,
+                           notes: notes.text)
+            onChanges?()
         } catch {
             presentStoreError(error)
             return
         }
 
-        _ = navigationController?.popViewController(animated: true)
+        dismiss(animated: true)
     }
+
+    // MARK: - Deleting
 
     @IBAction func deleteChore(_ sender: UIBarButtonItem) {
         guard let itemToDelete = itemToEdit else {
-            _ = navigationController?.popViewController(animated: true)
+            dismiss(animated: true)
             return
         }
 
+        let alert = UIAlertController(
+            title: "Delete this entry?",
+            message: "You can undo right after deleting.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Delete", style: .destructive) { [weak self] _ in
+            self?.deleteConfirmed(itemToDelete)
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    /// Deletes after confirmation and hands the snapshot to the presenter as undo once the sheet
+    /// is gone, so the banner appears where the user lands.
+    private func deleteConfirmed(_ event: ChoreEvent) {
+        let snapshot: ChoreStore.EventSnapshot?
         do {
-            try store.delete(event: itemToDelete)
+            snapshot = try store.deleteWithSnapshot(event: event)
+            onChanges?()
         } catch {
             presentStoreError(error)
             return
         }
-
-        _ = navigationController?.popViewController(animated: true)
+        dismiss(animated: true) { [weak self] in
+            if let snapshot {
+                self?.onEventDeleted?(snapshot)
+            }
+        }
     }
 
     // MARK: - Notes
@@ -234,7 +380,48 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     func textViewDidBeginEditing(_ textView: UITextView) {
         // The guide shrinks the scroll view as the keyboard rises; bring Save back into sight so
         // the form can be submitted without hunting for it.
-        scrollView.scrollRectToVisible(saveButton.frame, animated: true)
+        scrollSaveIntoView(animated: true)
+    }
+
+}
+
+// MARK: - Sheet presentation
+
+extension UIViewController {
+
+    /// Presents the add/edit entry form as a page sheet with a medium/large detent pair, wrapped
+    /// in its own navigation controller so the form keeps its bar (Done, title, trash).
+    ///
+    /// - Parameters:
+    ///   - event: the entry to edit; nil adds a new one.
+    ///   - choreType: scopes the picker to one chore when adding from a detail screen.
+    ///   - onChanges: called after a successful save or delete, for the presenter's refresh.
+    ///   - onEventDeleted: called after dismissal with the deleted snapshot, for an undo banner.
+    ///   - onDismiss: called once the sheet has fully dismissed, for resetting presenter state.
+    func presentChoreEditor(event: ChoreEvent? = nil,
+                            choreType: ChoreType? = nil,
+                            onChanges: (() -> Void)? = nil,
+                            onEventDeleted: ((ChoreStore.EventSnapshot) -> Void)? = nil,
+                            onDismiss: (() -> Void)? = nil) {
+        guard let editor = UIStoryboard(name: "Main", bundle: nil)
+            .instantiateViewController(withIdentifier: "aeChore") as? ChoreDetailsVC else { return }
+        editor.itemToEdit = event
+        editor.currentChoreType = choreType
+        editor.onChanges = onChanges
+        editor.onEventDeleted = onEventDeleted
+        editor.onDismiss = onDismiss
+
+        let nav = UINavigationController(rootViewController: editor)
+        nav.modalPresentationStyle = .pageSheet
+        if let sheet = nav.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            // The form is tall enough that at the medium detent the date picker and Save sit
+            // below the fold; Save is the form's primary action, so open at the large detent and
+            // let a downward drag peek at the medium one.
+            sheet.selectedDetentIdentifier = .large
+            sheet.prefersGrabberVisible = true
+        }
+        present(nav, animated: true)
     }
 
 }

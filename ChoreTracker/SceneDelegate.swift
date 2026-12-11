@@ -83,7 +83,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             ?? UIViewController()
     }
 
-    /// Opens the Add/Edit Chore screen from the "Add Completed Chore" quick action.
+    /// Opens the Add/Edit Chore sheet from the "Add Completed Chore" quick action.
     /// Returns whether the action was handled.
     private func handle(_ shortcutItem: UIApplicationShortcutItem) -> Bool {
 
@@ -92,10 +92,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return false
         }
 
-        // Segues need the source controller's view in the window hierarchy, which
+        // Presentation needs the source controller's view in the window hierarchy, which
         // `makeKeyAndVisible()` completes on the next run loop pass.
         DispatchQueue.main.async {
-            navigationController.performSegue(withIdentifier: QuickAction.addChoreEventSegue, sender: shortcutItem)
+            // The editor is a sheet now rather than the old "aeChore" push segue. The home list
+            // underneath refreshes when the sheet saves; a sheet does not re-trigger the
+            // presenter's appearance callbacks on its own.
+            let home = navigationController.topViewController as? MainVC
+            navigationController.presentChoreEditor(onChanges: { [weak home] in
+                home?.reloadSections()
+            })
         }
 
         return true
@@ -104,5 +110,4 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 enum QuickAction {
     static let addChoreEventType = "com.SJS.ChoreTracker.addChoreEvent"
-    static let addChoreEventSegue = "aeChore"
 }

@@ -125,7 +125,7 @@ Smallest change that fixes "unusable".
   dark, and max Dynamic Type for verification.
 - **Done:** see §6. Due-date fields (decision 5) were deferred to Phase 4.
 
-### Phase 2 — Home screen redesign
+### Phase 2 — Home screen redesign — **done, commit `1fb90a3`**
 - Row = chore name, relative "last done", optional note preview, status chip (`Overdue 3d` /
   `Due today` / `Done 2d ago`).
 - Sections Overdue / Due today / Upcoming / Never logged; sort control becomes a `UIMenu` with
@@ -137,7 +137,7 @@ Smallest change that fixes "unusable".
 - **Accept:** logging a chore takes one tap; every row reads as data, not chrome; VoiceOver reads
   "Vacuum, overdue by 3 days, double tap to mark done".
 
-### Phase 3 — Detail screens
+### Phase 3 — Detail screens — **implemented, see §7**
 - Chore detail = header (last done, count, interval) + events grouped by month, each row tappable.
 - Event editor as a **sheet** (not a pushed full screen): `UISheetPresentationController`,
   keyboard-safe, notes-first, with the picker limited to the current type when adding from a detail.
@@ -256,3 +256,43 @@ data-layer safety only.
 **Still open after Phase 1:** `intervalDays` / `dueDate` / `archivedAt` (Phase 4), home sections and
 the `UIMenu` sort (Phase 2), sheet-based event editor (Phase 3), `SummaryVC` + Swift Charts
 (Phase 4), export/import and dead-file cleanup (Phase 5).
+
+## 7. Phase 3 — what changed (2026-12-11)
+
+**Decisions.** Undo is a value snapshot (`ChoreStore.EventSnapshot` — chore type, date, notes) rather
+than a reference to the deleted object: after `viewContext.delete` the row is re-created from the
+snapshot, and a `ChoreEvent` with no chore type deletes but cannot be restored
+(`deleteWithSnapshot` returns `nil`, so no undo is offered — no force unwrap). The detail screen
+replaces `NSFetchedResultsController` with a plain fetch + month grouping: one chore's history is
+small and the month sections are derived state. The editor opens at the sheet's **large** detent —
+at the medium detent the date picker and Save sit below the fold.
+
+| File | Change |
+| --- | --- |
+| `ChoreStore.swift` | Event write API: `save(event:existing:type:chosenType:date:notes:)` re-derives `mostRecent` for the chosen type **and** the event's previous type; `deleteWithSnapshot(_:) -> EventSnapshot?`; `restore(snapshot:)` re-creates and re-derives. `clearMostRecentIfNeeded(for:)` removed — the store is the sole owner of `mostRecent`; the editor no longer maintains it. |
+| `ChoreDetailsVC.swift` | Editor presented as a `.pageSheet` from storyboard id `aeChore` (detents `.medium`/`.large`, grabber, Done on the left because a sheet has no back button, trash "Delete entry" on the right hidden when adding). Notes-first form; picker scoped to one chore when adding from a detail. Delete confirms, then hands the snapshot to the presenter via `onEventDeleted`. Keyboard-safe: the sheet's `keyboardLayoutGuide` does not track the keyboard, so the scroll view's bottom is a constraint driven from the keyboard notification frames (animated with the keyboard); Save is scrolled into view on focus, on keyboard-up and on every layout pass; the fill constraint subtracts the stack's padding so Save never rests below the fold. |
+| `SelectedChoreVC.swift` | Detail screen: summary header (last done, entry count, schedule), events grouped by month ("December 2026 · 10 entries"; undated legacy events in a "No Date" section), rows open the editor scoped to that event, delete offers an undo banner that restores the entry. Most Recent / Oldest segment kept. |
+| `UndoBanner.swift` (new) | Transient bottom banner — message + Undo action, auto-hides after 6 s, replaces any existing banner. Shown via `UIViewController.showUndoBanner(message:onUndo:)`. Registered in `project.pbxproj` (classic project, no synchronized groups). |
+| `MainVC.swift` | "+" built in code and presents the editor sheet; long-press opens the editor scoped to that chore (was a full-screen segue); `onDismiss` resets the selection suppression the long-press sets; `reloadSections()` internal so the quick-action sheet shares one refresh path. |
+| `SceneDelegate.swift` | "Add Completed Chore" quick action presents the editor sheet; `QuickAction.addChoreEventSegue` removed. |
+| `Main.storyboard` | Every `show` segue to the editor scene and both storyboard "+" bar buttons removed (the editor is sheet-presented from code); editor stack reordered notes-first; `<inferredMetricsTieBreakers>` block (it only referenced a deleted segue) removed. Outlets and scene identifiers untouched. |
+
+**Verification**
+- Debug and Release builds succeed (Release proves the `#if DEBUG` harness stays excluded).
+- `./Scripts/run-ui-tests.sh` → 2/2 passing; the committed suite is unchanged.
+- Light **and** dark captured through a throwaway UI-test copy of the repo (scratch only; the
+  committed test file stays untouched): home, detail, editor at rest, editor with keyboard up,
+  delete confirmation, undo banner — all legible in both appearances; "Save Chore" fully visible at
+  rest and above the keyboard in both.
+- Delete → confirm → undo restores the entry in both appearances (row back, header count updates).
+- `simctl spawn … log show` for "Unable to simultaneously satisfy" / "Probably at fault" → no
+  matches. Keyboard geometry confirmed with an instrumented scratch run: the lift animates the
+  scroll view's bottom to the keyboard top and the scroll settles with Save fully visible and a
+  16 pt margin.
+- Remaining build warnings are all pre-existing (storyboard "Plain Style unsupported", AppIntents
+  metadata, unused `left`/`right` in the Phase 2 sort comparator — present at `1fb90a3`).
+
+**Still open after Phase 3:** editor layout at accessibility text sizes (Phase 3 captures are at the
+default size; rows were verified at AX sizes in Phase 1), `SummaryVC` + Swift Charts (Phase 4),
+export/import and cleanup — including moving `ChoreType+CoreDataProperties.swift` in from the repo
+root (Phase 5).

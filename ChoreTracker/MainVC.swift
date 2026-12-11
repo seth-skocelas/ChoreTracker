@@ -73,8 +73,12 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
                                                            action: #selector(openManageChores))
         sortItem.accessibilityLabel = "Sort"
         sortItem.menu = sortMenu
-        // The storyboard's "+" (log an event) stays rightmost; the sort menu sits to its left.
-        navigationItem.rightBarButtonItems = [sortItem] + (navigationItem.rightBarButtonItems ?? [])
+        // The "+" (log an event) stays rightmost; the sort menu sits to its left. The editor is
+        // now a sheet presented in code, so the button is built here instead of via a segue.
+        let addItem = UIBarButtonItem(barButtonSystemItem: .add,
+                                      target: self,
+                                      action: #selector(openAddEditor))
+        navigationItem.rightBarButtonItems = [sortItem, addItem]
 
         if let saved = UserDefaults.standard.string(forKey: Self.sortModeKey),
            let mode = SortMode(rawValue: saved) {
@@ -123,8 +127,9 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
     }
 
     /// Rebuilds the section model: group every active chore by its due status, drop empty
-    /// sections, and order within each section by the current sort mode.
-    private func reloadSections() {
+    /// sections, and order within each section by the current sort mode. Internal (not private)
+    /// so the scene delegate can refresh the home list after the quick-action editor sheet saves.
+    func reloadSections() {
         guard store.isAvailable else { return }
         do {
             let allChores = try store.activeChoreTypes()
@@ -214,7 +219,11 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
         cell.onLongPress = { [weak self] in
             guard let self else { return }
             self.suppressSelection = true
-            self.performSegue(withIdentifier: "ChoreDetailsVCNew", sender: chore)
+            // Long press opens the editor scoped to the pressed chore. The sheet does not
+            // re-trigger viewDidAppear, so the selection suppression is cleared when it dismisses.
+            self.presentChoreEditor(choreType: chore,
+                                    onChanges: { [weak self] in self?.reloadSections() },
+                                    onDismiss: { [weak self] in self?.suppressSelection = false })
         }
         return cell
     }
@@ -251,17 +260,21 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        // Only the push to the selected-chore history remains a segue; the editor is presented as
+        // a sheet in code now, so it no longer appears here.
         if segue.identifier == "SelectedChoreVC",
            let destination = segue.destination as? SelectedChoreVC,
            let chore = sender as? ChoreType {
             destination.itemToEdit = chore
-        } else if segue.identifier == "ChoreDetailsVCNew",
-                  let destination = segue.destination as? ChoreDetailsVC,
-                  let chore = sender as? ChoreType {
-            // Long press: the add screen opens pre-scoped to the pressed chore. The storyboard's
-            // "+" button passes no chore, so its picker keeps showing every chore type.
-            destination.currentChoreType = chore
         }
+    }
+
+    // MARK: - Add editor
+
+    /// The nav-bar "+" logs an event for any chore, so the editor's picker keeps every type.
+    /// (A long press on a row opens the same sheet pre-scoped to that chore.)
+    @objc private func openAddEditor() {
+        presentChoreEditor(onChanges: { [weak self] in self?.reloadSections() })
     }
 
     // MARK: - Sort menu

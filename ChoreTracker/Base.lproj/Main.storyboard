@@ -26,7 +26,6 @@
                     </navigationBar>
                     <connections>
                         <segue destination="BYZ-38-t0r" kind="relationship" relationship="rootViewController" id="82Y-oc-vPH"/>
-                        <segue destination="zm4-W2-AX7" kind="show" identifier="aeChore" id="Ohc-D2-ffJ"/>
                     </connections>
                 </navigationController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="IWu-ee-SY1" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -70,11 +69,6 @@
                     </view>
                     <navigationItem key="navigationItem" title="MyChoreTracker" id="kU7-A7-4j5">
                         <barButtonItem key="backBarButtonItem" title=" " style="plain" id="B0x-LF-Dhr"/>
-                        <barButtonItem key="rightBarButtonItem" systemItem="add" id="YAz-MP-WWp">
-                            <connections>
-                                <segue destination="zm4-W2-AX7" kind="show" identifier="ChoreDetailsVCNew" id="yu5-EB-E7Z"/>
-                            </connections>
-                        </barButtonItem>
                     </navigationItem>
                     <connections>
                         <outlet property="tableView" destination="vBi-fy-zbM" id="wgO-DB-UuZ"/>
@@ -147,16 +141,10 @@
                     </view>
                     <navigationItem key="navigationItem" title="Selected Chore List" id="2MX-NU-weu">
                         <barButtonItem key="backBarButtonItem" title=" " id="NgM-CE-LgP"/>
-                        <barButtonItem key="rightBarButtonItem" systemItem="add" id="YzU-4s-6dR">
-                            <connections>
-                                <segue destination="zm4-W2-AX7" kind="show" identifier="ChoreDetailsVCNew" id="9Qy-6f-Gtp"/>
-                            </connections>
-                        </barButtonItem>
                     </navigationItem>
                     <connections>
                         <outlet property="segment" destination="z6J-nV-mAa" id="0YG-yS-2H1"/>
                         <outlet property="tableView" destination="K3Y-hH-3hI" id="TbI-kE-q6J"/>
-                        <segue destination="zm4-W2-AX7" kind="show" identifier="ChoreDetailsVC" id="gDF-YO-JSR"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="oGD-hT-DHs" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -182,41 +170,41 @@
                                     <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fill" alignment="fill" spacing="15" translatesAutoresizingMaskIntoConstraints="NO" id="11T-22-BGx">
                                         <rect key="frame" x="0.0" y="0.0" width="343" height="583"/>
                                 <subviews>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Chore Type:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="XIY-zy-V0B">
-                                        <rect key="frame" x="134.5" y="0.0" width="54" height="14.5"/>
-                                        <fontDescription key="fontDescription" style="body"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
-                                    <pickerView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="gSP-bx-bxh">
-                                        <rect key="frame" x="1.5" y="29.5" width="320" height="100"/>
-                                        <constraints>
-                                            <constraint firstAttribute="height" constant="100" id="hjs-E9-Aoe"/>
-                                        </constraints>
-                                    </pickerView>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Date Completed:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="r4U-lI-cKz">
-                                        <rect key="frame" x="123.5" y="144.5" width="76.5" height="14.5"/>
-                                        <fontDescription key="fontDescription" style="body"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
-                                    <datePicker contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" datePickerMode="date" translatesAutoresizingMaskIntoConstraints="NO" id="rR8-t0-687">
-                                        <rect key="frame" x="1.5" y="174" width="320" height="100"/>
-                                        <constraints>
-                                            <constraint firstAttribute="height" constant="100" id="cO9-Mp-pwN"/>
-                                        </constraints>
-                                    </datePicker>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Notes:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="mZN-RW-p4c">
-                                        <rect key="frame" x="146.5" y="289" width="30" height="14"/>
+                                        <rect key="frame" x="146.5" y="0.0" width="30" height="14"/>
                                         <fontDescription key="fontDescription" style="body"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <textView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="iZ4-ud-VgE">
-                                        <rect key="frame" x="32.5" y="318" width="258.5" height="213"/>
+                                        <rect key="frame" x="32.5" y="29" width="258.5" height="85"/>
                                         <constraints>
                                             <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="85" id="vy3-XS-7EB"/>
                                         </constraints>
                                         <fontDescription key="fontDescription" style="body"/>
                                         <textInputTraits key="textInputTraits" autocapitalizationType="sentences"/>
                                     </textView>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Chore Type:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="XIY-zy-V0B">
+                                        <rect key="frame" x="134.5" y="129" width="54" height="14.5"/>
+                                        <fontDescription key="fontDescription" style="body"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                    <pickerView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="gSP-bx-bxh">
+                                        <rect key="frame" x="1.5" y="158.5" width="320" height="100"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="100" id="hjs-E9-Aoe"/>
+                                        </constraints>
+                                    </pickerView>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Date Completed:" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="r4U-lI-cKz">
+                                        <rect key="frame" x="123.5" y="273.5" width="76.5" height="14.5"/>
+                                        <fontDescription key="fontDescription" style="body"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                    <datePicker contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" datePickerMode="date" translatesAutoresizingMaskIntoConstraints="NO" id="rR8-t0-687">
+                                        <rect key="frame" x="1.5" y="303" width="320" height="100"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="100" id="cO9-Mp-pwN"/>
+                                        </constraints>
+                                    </datePicker>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="t5h-2R-Khl">
                                         <rect key="frame" x="108" y="546" width="107" height="37"/>
                                         <constraints>
@@ -263,7 +251,4 @@
             <point key="canvasLocation" x="1399" y="123"/>
         </scene>
     </scenes>
-    <inferredMetricsTieBreakers>
-        <segue reference="yu5-EB-E7Z"/>
-    </inferredMetricsTieBreakers>
 </document>
