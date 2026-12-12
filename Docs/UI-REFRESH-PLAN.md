@@ -94,7 +94,8 @@ Type everywhere, add VoiceOver labels, and add unit tests for the pure date/due 
 
 ## 3. Phased plan
 
-Each phase leaves the app buildable, runnable, and green under `./Scripts/run-ui-tests.sh`.
+Each phase leaves the app buildable, runnable, and green under `./Scripts/run-logic-tests.sh`
+and `./Scripts/run-ui-tests.sh`, and records what changed in a new `##` section when done.
 Nothing is committed unless you ask.
 
 ### Phase 0 — Make the screen legible (no redesign) — **implemented, see §5**
@@ -165,6 +166,83 @@ Smallest change that fixes "unusable".
   one-tap Done, manage-chores, export round-trip.
 - **Accept:** `xcodebuild build` + `./Scripts/run-ui-tests.sh` green on simulator; export → wipe →
   import restores the same counts.
+
+### Phase 6 — Edge polish: accessibility-size wrapping + identifier audit
+The loose ends §9 recorded plus the §1 watch item. Small; no new surface area.
+
+- Wrap rather than ellipsize single-line text at AX sizes: the home row's meta line (chip +
+  "last done") and the Manage sheet's row titles ("Export Backup…", long chore names with
+  frequencies). Follow `ChoreCell`'s existing `isAccessibilityCategory` layout toggle instead of
+  inventing a second mechanism.
+- Quick-action identifier audit: the `Info.plist` shortcut type `com.SJS.ChoreTracker.addChoreEvent`
+  works only because `SceneDelegate` compares it to the same literal. Make the coupling explicit —
+  one shared constant, or a debug assertion — so a bundle-id change can't silently break the
+  Home Screen quick actions. `testQuickActionOpensAddScreen` stays the guard.
+- **Accept:** no ellipsized meta or row-title text at ax-xxxl in either appearance (verified with
+  the marker-watcher screenshot harness); the quick-action test stays green; the constraint log
+  is still 0.
+
+### Phase 7 — Data-safety completion: CSV companion + reset all data
+Finishes §2's "safety for local-only data" list. The Phase 5 JSON backup remains the only
+import path.
+
+- CSV export beside the JSON one: `ChoreTracker-Types-<date>.csv` (name, interval days, archived
+  flag) and `ChoreTracker-Events-<date>.csv` (ISO 8601 date, type name, notes), shared together
+  from the same Manage-sheet section. CSV is the human-readable companion — deliberately *not*
+  lossless and *not* importable; the JSON file stays the restore path.
+- "Reset all data…" in the Manage sheet: a destructive confirmation that names both sides' counts
+  ("Deletes 12 events and 8 chore types"), wipes through `ChoreStore`, and lands on the Phase 2
+  empty state — no re-seed, the seed list is first-launch only.
+- **Accept:** reset requires the confirmation and says up front it cannot be undone; after reset
+  the home list shows the empty state; a UI test covers add → reset → empty; the CSV header
+  matches the documented columns; both test scripts green.
+
+### Phase 8 — Findability: search and filter on the home list
+§2's last unbuilt idea. The empty state exists; a long list still has no way to narrow it.
+
+- A search field (nav-bar search controller vs. pull-down text field — decide against the current
+  bar-button layout) filtering by chore name and note-preview text, live, via an `NSPredicate` on
+  the existing `NSFetchedResultsController` fetch.
+- Filtering composes with sections and sort: a section whose rows are all filtered out collapses;
+  clearing the search restores the full list and the section state.
+- No-match state: "No chores match …" with a clear-search action, distinct from the
+  never-seeded empty state.
+- **Accept:** typing narrows the list without a reload flash; section/sort behavior is unchanged
+  with an empty query; a UI test searches one seeded name and asserts exactly one row; VoiceOver
+  announces the filtered count.
+
+### Phase 9 — Local notifications (the §2 option, scheduled here)
+Still on-device: no servers, no CloudKit. `UNUserNotificationCenter` only.
+
+- Opt-in first: a Reminders section in the Manage sheet with a daily-digest toggle and per-type
+  toggles. The permission prompt fires on the first toggle-on, never at launch.
+- Daily overdue digest ("3 chores are overdue"): rescheduled from `ChoreStore`'s save path with
+  the current counts and a user-pickable hour (sane default), cancelled when nothing is overdue.
+- Per-type due reminders: when a type's computed `dueIn` (lastDone + intervalDays) lands today, a
+  one-shot reminder at that type's chosen hour, rescheduled on Done / archive / edit.
+- The scheduling decisions (which notifications, when, content strings) live in pure functions
+  covered by `ChoreTrackerLogicTests`; a debug screen lists pending notifications for simulator
+  verification; UI tests assert the toggles exist and persist.
+- **Accept:** no prompt without user action; the digest count matches the Overdue section after a
+  Done; the scheduling logic is unit-tested; both scripts green.
+
+### Phase 10 — SwiftUI migration (decision 1's "Phase 6 option", renumbered here)
+The big one, last: home list and editors rebuilt in SwiftUI on top of `ChoreStore`, the reusable
+part decision 1 was waiting for.
+
+- One screen at a time, each step committed green: the home list (`MainVC` + `ChoreCell` +
+  sections) first, then the event editor sheet (`ChoreDetailsVC`). UIKit keeps the app shell, nav
+  chrome and the Manage sheet; SwiftUI screens are hosted in `UIHostingController` (SwiftUI
+  content cannot join a `UIStackView`).
+- `ChoreStore` becomes the observable data layer (`@Observable`, available on the iOS 17 target);
+  screens stop reaching for `NSFetchedResultsController` directly except where the UIKit list
+  remains.
+- Preserve every accessibility identifier and VoiceOver phrase the UI tests and §2's acceptance
+  text depend on ("Vacuum, overdue by 3 days, double tap to mark done"); update tests only for
+  structural change, never to weaken an assertion.
+- **Accept:** behavior parity with the pre-migration app (one-tap Done, sections, sort, manage and
+  backup unchanged); `run-ui-tests.sh` green in both appearances; dark/AX screenshots re-verified
+  through the capture harness; logic tests untouched and green.
 
 ---
 
@@ -432,6 +510,7 @@ the long-press editor stays reachable through the Manage sheet.
   new Backup row titles. All type still scales and wraps where the layout allows it; letting those
   lines wrap at accessibility sizes is optional Phase 6 polish.
 
-**Still open after Phase 5:** the Phase 6 option from decision 1 (SwiftUI list + editors on top of
-the `ChoreStore` data layer), and the optional local notifications for overdue chores (a Phase 4
-option that was never taken up).
+**Still open after Phase 5:** everything §2 left unbuilt is now scheduled in §3 — Phase 6 (AX-size
+wrapping + the quick-action identifier audit), Phase 7 (CSV companion + reset all data), Phase 8
+(home-list search/filter), Phase 9 (local notifications), and Phase 10 (decision 1's SwiftUI
+migration, renumbered when the plan was extended).
