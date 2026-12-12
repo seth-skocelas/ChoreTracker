@@ -73,12 +73,18 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
                                                            action: #selector(openManageChores))
         sortItem.accessibilityLabel = "Sort"
         sortItem.menu = sortMenu
-        // The "+" (log an event) stays rightmost; the sort menu sits to its left. The editor is
-        // now a sheet presented in code, so the button is built here instead of via a segue.
+        // The "+" (log an event) stays rightmost; the sort menu and the summary screen sit to
+        // its left. The editor is now a sheet presented in code, so the button is built here
+        // instead of via a segue.
         let addItem = UIBarButtonItem(barButtonSystemItem: .add,
                                       target: self,
                                       action: #selector(openAddEditor))
-        navigationItem.rightBarButtonItems = [sortItem, addItem]
+        let summaryItem = UIBarButtonItem(title: nil,
+                                          image: UIImage(systemName: "chart.bar"),
+                                          target: self,
+                                          action: #selector(openSummary))
+        summaryItem.accessibilityLabel = "Summary"
+        navigationItem.rightBarButtonItems = [summaryItem, sortItem, addItem]
 
         if let saved = UserDefaults.standard.string(forKey: Self.sortModeKey),
            let mode = SortMode(rawValue: saved) {
@@ -291,6 +297,14 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
                          self.reloadSections()
                      })
         })
+    }
+
+    // MARK: - Summary screen
+
+    /// Pushes the week/month insight screen. Built in code — the 2016 storyboard scene this
+    /// file once served was never wired up and is gone.
+    @objc private func openSummary() {
+        navigationController?.pushViewController(SummaryVC(), animated: true)
     }
 
     // MARK: - Manage sheet

@@ -29,6 +29,10 @@
 		97AA00082F000001000000A8 /* ChoreStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00092F000001000000A9 /* ChoreStatus.swift */; };
 		97AA000A2F000001000000AA /* ManageChoresVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA000B2F000001000000AB /* ManageChoresVC.swift */; };
 		97AA000C2F000001000000AC /* UndoBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA000D2F000001000000AD /* UndoBanner.swift */; };
+		97AA000F2F000001000000B0 /* SummaryStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA000E2F000001000000AF /* SummaryStats.swift */; };
+		97AA00112F000001000000B2 /* SummaryChoreCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00102F000001000000B1 /* SummaryChoreCell.swift */; };
+		97AA00132F000001000000B4 /* SummaryVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00122F000001000000B3 /* SummaryVC.swift */; };
+		97AA00152F000001000000B6 /* MigrationCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00142F000001000000B5 /* MigrationCheck.swift */; };
 		97CE88B61E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */; };
 		97CE88B71E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */; };
 		97CE88B81E08A9A400D1EFFF /* LeagueGothic-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B41E08A9A400D1EFFF /* LeagueGothic-Italic.ttf */; };
@@ -75,6 +79,10 @@
 		97AA00092F000001000000A9 /* ChoreStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreStatus.swift; sourceTree = "<group>"; };
 		97AA000B2F000001000000AB /* ManageChoresVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageChoresVC.swift; sourceTree = "<group>"; };
 		97AA000D2F000001000000AD /* UndoBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoBanner.swift; sourceTree = "<group>"; };
+		97AA000E2F000001000000AF /* SummaryStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryStats.swift; sourceTree = "<group>"; };
+		97AA00102F000001000000B1 /* SummaryChoreCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryChoreCell.swift; sourceTree = "<group>"; };
+		97AA00122F000001000000B3 /* SummaryVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryVC.swift; sourceTree = "<group>"; };
+		97AA00142F000001000000B5 /* MigrationCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationCheck.swift; sourceTree = "<group>"; };
 		97AA00072F000001000000A7 /* ChoreTracker2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ChoreTracker2.xcdatamodel; sourceTree = "<group>"; };
 		97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-CondensedItalic.ttf"; sourceTree = "<group>"; };
 		97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-CondensedRegular.ttf"; sourceTree = "<group>"; };
@@ -173,6 +181,7 @@
 			children = (
 				972A1C281DF368F300BADFED /* ChoreCell.swift */,
 				971C46101E173D270073EFB1 /* SelectedChoreCell.swift */,
+				97AA00102F000001000000B1 /* SummaryChoreCell.swift */,
 			);
 			name = View;
 			sourceTree = "<group>";
@@ -185,6 +194,7 @@
 				972A1C361DF3FDE500BADFED /* ChoreDetailsVC.swift */,
 				975A4A0F1E14B915003CD14D /* SelectedChoreVC.swift */,
 				97AA000B2F000001000000AB /* ManageChoresVC.swift */,
+				97AA00122F000001000000B3 /* SummaryVC.swift */,
 			);
 			name = Controller;
 			sourceTree = "<group>";
@@ -205,6 +215,8 @@
 				97AA00052F000001000000A5 /* DebugVerificationVC.swift */,
 				97AA00092F000001000000A9 /* ChoreStatus.swift */,
 				97AA000D2F000001000000AD /* UndoBanner.swift */,
+				97AA000E2F000001000000AF /* SummaryStats.swift */,
+				97AA00142F000001000000B5 /* MigrationCheck.swift */,
 			);
 			name = Support;
 			sourceTree = "<group>";
@@ -338,6 +350,10 @@
 				97AA00082F000001000000A8 /* ChoreStatus.swift in Sources */,
 				97AA000A2F000001000000AA /* ManageChoresVC.swift in Sources */,
 				97AA000C2F000001000000AC /* UndoBanner.swift in Sources */,
+				97AA000F2F000001000000B0 /* SummaryStats.swift in Sources */,
+				97AA00112F000001000000B2 /* SummaryChoreCell.swift in Sources */,
+				97AA00132F000001000000B4 /* SummaryVC.swift in Sources */,
+				97AA00152F000001000000B6 /* MigrationCheck.swift in Sources */,
 				972A1C2E1DF3736800BADFED /* ChoreType+CoreDataClass.swift in Sources */,
 				9725747C1E03BD920055B971 /* Date+getElapsedInterval.swift in Sources */,
 				971C46111E173D270073EFB1 /* SelectedChoreCell.swift in Sources */,

@@ -72,9 +72,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     /// The screen the scene starts on. `--debug-verification` swaps in the Debug-only appearance
-    /// and Dynamic Type check; it is compiled out of Release builds.
+    /// and Dynamic Type check; `--debug-migration-check` swaps in the model-migration check.
+    /// Both are compiled out of Release builds.
     private static func initialRootViewController() -> UIViewController {
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains(MigrationCheck.launchArgument) {
+            return UINavigationController(rootViewController: MigrationCheckViewController())
+        }
         if ProcessInfo.processInfo.arguments.contains(DebugVerificationVC.launchArgument) {
             return UINavigationController(rootViewController: DebugVerificationVC.fromLaunchArguments())
         }

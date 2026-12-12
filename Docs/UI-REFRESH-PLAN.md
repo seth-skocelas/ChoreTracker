@@ -296,3 +296,55 @@ at the medium detent the date picker and Save sit below the fold.
 default size; rows were verified at AX sizes in Phase 1), `SummaryVC` + Swift Charts (Phase 4),
 export/import and cleanup — including moving `ChoreType+CoreDataProperties.swift` in from the repo
 root (Phase 5).
+
+## 8. Phase 4 — what changed (2026-12-11)
+
+**Decisions.** The summary is a code-built screen pushed from a nav-bar button — the old `SummaryVC`
+stub was dead code that was never registered in the project or any storyboard, so it was rewritten
+outright rather than wired into `Main.storyboard`. Stats math is pure (`SummaryStats.swift`, no Core
+Data), mirroring the `ChoreStatusCalculator` precedent. The Phase 2 model fields (`intervalDays`,
+`sortIndex`, `dueDate`, `archivedAt`) were already declared in `ChoreTracker2`, so Phase 4 adds no
+fields — it proves the migration instead. The migration check seeds a **temporary** store with the
+original `ChoreTracker` model and reopens it with the current model: v1 → current is the only upgrade
+a real user can experience, because the shipped App Store build wrote v1.
+
+**Deviation from the checklist:** the chart is UIKit-drawn, not Swift Charts. Six configurations
+were captured on the iOS 27.2 simulator: a horizontal `BarMark` chart renders each category label
+*above* its bar row (a list style that goes cramped at nine-plus chores) regardless of axis, scale,
+mark, or hosting configuration; vertical columns render correctly but rotate/truncate long chore
+names; `RectangleMark` places labels classically but is position-based rather than extent-based, so
+it cannot draw "count as bar length". The UIKit bar rows below give the classic name-left /
+bar-right layout on every supported iOS version, size from content, and keep Dynamic Type, dark
+mode and accessibility fully under the app's control. Swift Charts stays available if the Phase 6
+SwiftUI migration ever revisits this.
+
+| File | Change |
+| --- | --- |
+| `SummaryStats.swift` (new) | `SummaryPeriod` (week/month windows), `ChoreSummaryRow: Identifiable`, and the per-chore math: count in window, share of completions, current streak, best streak, last-done elapsed time. Pure — no Core Data, no UIKit. |
+| `SummaryVC.swift` (rewritten) | Week/Month segmented control (selection persisted under `"SummaryVC.period"`), overview card ("N chores done this week/month · across D days · C chores"), the chart card, and one row per chore. The table header is **frame-driven** (`translatesAutoresizingMaskIntoConstraints` left true + `.flexibleWidth` + re-measure in `viewWillLayoutSubviews` on width change): with translation disabled the header collapsed to the content's intrinsic width (275 pt inside a 402 pt table). |
+| `SummaryChoreCell.swift` (new) | Name + count on one line, meta line "share · streak · last done" beneath; stacks at accessibility sizes. Setup lives in the designated initializer — a programmatically registered cell never gets `awakeFromNib`. |
+| `MigrationCheck.swift` (new, whole file inside `#if DEBUG`) | Seeds a temp `.sqlite` in `FileManager.default.temporaryDirectory` with the v1 model, closes it, reopens with the current model, and asserts 10 facts (types/names/mostRecent survived; `intervalDays`/`sortIndex` defaulted to 0; `archivedAt`/`dueDate` nil; events/dates/notes/type links survived). A report screen lists each result; launch argument `--debug-migration-check`. Never touches the real store. |
+| `MainVC.swift` | "Summary" bar button (`chart.bar`, rightmost of the three) pushes `SummaryVC`. |
+| `SceneDelegate.swift` | Routes `--debug-migration-check` to the report screen. |
+| `project.pbxproj` | The four new files registered (classic project, no synchronized groups). |
+| `ChoreTrackerUITests.swift` | `testSummaryScreen` (waits for the overview, **taps Week explicitly** — the persisted period made the test order-dependent on whatever ran before) and `testStoreMigrationCheck` (launches with `--debug-migration-check`, waits for the report). |
+
+**Verification**
+- Debug and Release builds succeed; the only warnings are pre-existing (storyboard "Plain Style",
+  AppIntents metadata, unused `left`/`right` from the Phase 2 sort comparator).
+- Release exclusion proven at binary level: 0 `--debug-migration-check` / "Migration check" strings
+  in the Release binary vs 3 in the Debug build's `ChoreTracker.debug.dylib` (Xcode 15+ Debug puts
+  app code in the dylib, so the 58 KB main binary is the wrong place to look).
+- The app bundle carries both model versions (`ChoreTracker.momd`: `ChoreTracker.mom`,
+  `ChoreTracker2.mom`, `ChoreTracker2.omo`); `ChoreEvent`'s hash is identical across versions and
+  `ChoreType`'s differs, exactly as the added fields require.
+- Migration report on screen: "Migration check passed", 10/10 ✓.
+- `./Scripts/run-ui-tests.sh` → **4/4 passing** on iPhone 18 Pro / iOS 27.2 (build 24B8117),
+  including both new tests; `testSummaryScreen` re-verified passing in dark mode.
+- Light and dark captures: overview counts consistent with the rows (5 completions → 40/20/20/20
+  shares), chart bars proportional to counts (2:1), all text legible; no constraint-satisfaction
+  log lines.
+
+**Still open after Phase 4:** editor layout at accessibility text sizes, export/import, and
+cleanup — deleting `ChoreTypeCell.swift` and moving `ChoreType+CoreDataProperties.swift` in from
+the repo root (Phase 5).

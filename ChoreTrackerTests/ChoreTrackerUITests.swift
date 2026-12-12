@@ -133,6 +133,75 @@ final class ChoreTrackerUITests: XCTestCase {
                       "quick action did not open the add chore screen")
     }
 
+    /// Phase 4 acceptance: the model migration is verified against an existing store. The app
+    /// itself runs the check when launched with `--debug-migration-check` (debug builds only):
+    /// it seeds a temporary store with the original model version, reopens it with the current
+    /// model, and reports PASS/FAIL on screen. The real store is never touched.
+    func testStoreMigrationCheck() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+
+        app.launchArguments = ["--debug-migration-check"]
+        app.launch()
+
+        let result = app.staticTexts["migrationResult"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10), "migration check screen never appeared")
+
+        // The check runs off the main thread; wait for it to report instead of reading "Running…".
+        let reported = app.staticTexts
+            .matching(NSPredicate(format: "label BEGINSWITH 'Migration check'"))
+            .firstMatch
+        guard reported.waitForExistence(timeout: 30) else {
+            XCTFail("migration check never reported; labels were \(app.staticTexts.allElementsBoundByIndex.prefix(12).map { $0.label })")
+            return
+        }
+        XCTAssertEqual(reported.label, "Migration check passed",
+                       "migration check failed; on-screen detail was \(app.staticTexts.allElementsBoundByIndex.map { $0.label })")
+    }
+
+    /// The summary screen: reachable from the home screen's chart button, with a week/month
+    /// toggle that re-renders the overview for the chosen window.
+    func testSummaryScreen() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+
+        let summaryButton = app.buttons["Summary"]
+        XCTAssertTrue(summaryButton.waitForExistence(timeout: 15), "summary button missing from the home screen")
+        summaryButton.tap()
+
+        XCTAssertTrue(app.navigationBars["Summary"].waitForExistence(timeout: 5),
+                      "summary screen never appeared")
+
+        // The period persists between launches, so the screen may reopen on whichever segment
+        // was last used; set Week explicitly before asserting on it.
+        let weekSegment = app.segmentedControls.buttons
+            .matching(NSPredicate(format: "label == 'Week'"))
+            .firstMatch
+        XCTAssertTrue(weekSegment.waitForExistence(timeout: 5), "week/month toggle missing")
+        weekSegment.tap()
+
+        // Week overview first (the seeded/tested store may or may not hold entries — the
+        // overview line exists either way), then toggle to Month.
+        let weekOverview = app.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS 'this week'"))
+            .firstMatch
+        XCTAssertTrue(weekOverview.waitForExistence(timeout: 5), "week overview never appeared")
+
+        let monthSegment = app.segmentedControls.buttons
+            .matching(NSPredicate(format: "label == 'Month'"))
+            .firstMatch
+        XCTAssertTrue(monthSegment.waitForExistence(timeout: 5), "week/month toggle missing")
+        monthSegment.tap()
+
+        let monthOverview = app.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS 'this month'"))
+            .firstMatch
+        XCTAssertTrue(monthOverview.waitForExistence(timeout: 5), "month overview never appeared")
+    }
+
     private func tapBack(app: XCUIApplication) {
         let bar = app.navigationBars.firstMatch
         for label in ["MyChoreTracker", "Back", " "] where bar.buttons[label].exists {
