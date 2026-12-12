@@ -43,7 +43,8 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     /// to reset any state it set while opening the editor.
     var onDismiss: (() -> Void)?
 
-    /// Keeps the Save button reachable while the notes box is being edited (see `configureScrolling`).
+    /// Keeps the line being typed visible while the notes box is being edited (see
+    /// `configureScrolling`).
     private var keyboardObserver: NSObjectProtocol?
     private var keyboardHideObserver: NSObjectProtocol?
 
@@ -137,15 +138,16 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
             scrollViewBottom,
         ])
 
-        // The notes box sits at the top of a tall form, so once the keyboard rises the Save button
-        // can slide under it. Re-scroll when the keyboard finishes rising, and again on every
-        // layout pass while it is up (`viewDidLayoutSubviews`) — the sheet growing and the bottom
-        // constraint animating each trigger passes that can otherwise leave Save tucked away.
+        // The form is taller than the keyboard-adjusted viewport, so something has to give while
+        // the notes box is being edited — the line being typed wins over the Save button. Re-scroll
+        // when the keyboard finishes rising, and again on every layout pass while it is up
+        // (`viewDidLayoutSubviews`): the sheet growing and the bottom constraint animating each
+        // trigger passes that can otherwise push the typing line out of sight.
         keyboardObserver = NotificationCenter.default.addObserver(
             forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main
         ) { [weak self] note in
             self?.adjustBottomForKeyboard(note)
-            self?.scrollSaveIntoView(animated: true)
+            self?.scrollTypingLineIntoView(animated: true)
         }
         keyboardHideObserver = NotificationCenter.default.addObserver(
             forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main
@@ -177,13 +179,21 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
         }
     }
 
-    /// Brings the Save button into the scroll view's visible area, but only while the notes box
-    /// is the first responder — the date picker and chore picker do not raise the keyboard, and
-    /// yanking the content around during ordinary scrolling would be worse than the gap.
-    private func scrollSaveIntoView(animated: Bool) {
-        guard notes.isFirstResponder, scrollView.window != nil else { return }
-        let saveRect = saveButton.convert(saveButton.bounds, to: scrollView)
-        scrollView.scrollRectToVisible(saveRect, animated: animated)
+    /// Keeps the line being typed visible, but only while the notes box is the first responder —
+    /// the date picker and chore picker do not raise the keyboard, and yanking the content around
+    /// during ordinary scrolling would be worse than the gap.
+    ///
+    /// The caret, not the Save button, is the scroll target. The form is taller than the
+    /// keyboard-adjusted viewport, and scrolling Save up used to push the top of the notes box —
+    /// including the line the user is reading — out from under the bar. Notes are single-line by
+    /// design (the delegate rejects newlines), so the caret always marks the typed line, and Save
+    /// returns when the keyboard is dismissed and the viewport grows back.
+    private func scrollTypingLineIntoView(animated: Bool) {
+        guard notes.isFirstResponder, scrollView.window != nil,
+              let range = notes.selectedTextRange else { return }
+        // A small margin so the caret line never sits flush against the visible edge.
+        let line = notes.caretRect(for: range.end).insetBy(dx: -4, dy: -6)
+        scrollView.scrollRectToVisible(scrollView.convert(line, from: notes), animated: animated)
     }
 
     /// The notes box uses semantic colours. `CALayer.borderColor` is a static `CGColor` snapshot,
@@ -230,12 +240,12 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
 
     /// Safety net for the keyboard re-scroll: the sheet growing and the keyboard guide
     /// updating each trigger further layout passes after `keyboardDidShow` has fired, which
-    /// can leave Save tucked behind the keyboard. While the notes box is being edited, keep
-    /// it in the visible area on every pass; manual scrolling triggers no layout pass, so
-    /// this never fights the user.
+    /// can push the typing line out of sight. While the notes box is being edited, keep the
+    /// caret line in the visible area on every pass; manual scrolling triggers no layout pass,
+    /// so this never fights the user.
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        scrollSaveIntoView(animated: false)
+        scrollTypingLineIntoView(animated: false)
     }
 
     /// Fires once as the sheet slides away, so the presenter can reset state it set on open.
@@ -381,9 +391,9 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
     }
 
     func textViewDidBeginEditing(_ textView: UITextView) {
-        // The guide shrinks the scroll view as the keyboard rises; bring Save back into sight so
-        // the form can be submitted without hunting for it.
-        scrollSaveIntoView(animated: true)
+        // The guide shrinks the scroll view as the keyboard rises; keep the line being typed in
+        // sight (see `scrollTypingLineIntoView`).
+        scrollTypingLineIntoView(animated: true)
     }
 
 }

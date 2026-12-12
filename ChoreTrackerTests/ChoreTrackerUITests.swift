@@ -345,6 +345,38 @@ final class ChoreTrackerUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(app.buttons["Oldest"]), "one tap on Done did not dismiss the editor")
     }
 
+    /// Regression for the keyboard-clipping report: typing in the notes box used to scroll the
+    /// form so far that the box's top — and the line being typed — slipped under the sheet's bar.
+    /// The editor now scrolls the caret line into view instead of the Save button; assert the
+    /// box stays between the bar and the keyboard while the keyboard is up.
+    func testEditorKeepsTypingLineVisible() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+
+        // Same path as the one-tap Done test: home row -> detail -> Add -> editor.
+        app.tables.cells.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Oldest"].waitForExistence(timeout: 5), "selected chore list never appeared")
+        app.navigationBars.buttons["Add"].tap()
+        XCTAssertTrue(app.navigationBars["Add/Edit Chore"].waitForExistence(timeout: 5), "editor sheet never appeared")
+
+        let notes = app.textViews.firstMatch
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), "notes box never appeared")
+        notes.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "keyboard never appeared")
+        notes.typeText("Regression check")
+        // Give the keyboard lift and the caret re-scroll their final layout passes.
+        usleep(1_200_000)
+
+        let bar = app.navigationBars["Add/Edit Chore"]
+        XCTAssertGreaterThanOrEqual(notes.frame.minY, bar.frame.maxY - 1,
+                                    "the notes box slipped under the sheet's bar while typing")
+        XCTAssertLessThanOrEqual(notes.frame.maxY, keyboard.frame.minY + 1,
+                                 "the notes box runs under the keyboard while typing")
+    }
+
     /// Polls until `element` is frontmost and tappable. A button that merely exists in the
     /// tree says nothing about whether the sheet covering it has gone away — controls behind
     /// a page sheet stay in the hierarchy the whole time.

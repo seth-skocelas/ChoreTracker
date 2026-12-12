@@ -514,3 +514,44 @@ the long-press editor stays reachable through the Manage sheet.
 wrapping + the quick-action identifier audit), Phase 7 (CSV companion + reset all data), Phase 8
 (home-list search/filter), Phase 9 (local notifications), and Phase 10 (decision 1's SwiftUI
 migration, renumbered when the plan was extended).
+
+## 10. Editor keyboard-clipping fix (2026-12-11)
+
+**Report:** on the Add/Edit Chore sheet in dark mode with the keyboard open, the line being
+typed was clipped — the notes box's top edge and the "Notes:" label were pushed out from under
+the sheet's bar, and the first line's glyph tops were cut off.
+
+**Root cause:** the editor's keyboard handling re-scrolled the **Save button** into view on
+`keyboardDidShow` and on every layout pass while the notes box was first responder
+(`scrollSaveIntoView`). The form is taller than the keyboard-adjusted viewport, so scrolling
+Save up pushed the top of the notes box — the line the user is reading — under the bar. The
+keyboard lift itself worked; the re-scroll target was wrong.
+
+**Fix (`ChoreDetailsVC.swift`):** `scrollSaveIntoView` became `scrollTypingLineIntoView` — while
+the notes box is first responder it scrolls the **caret line** (`notes.caretRect(for:
+range.end)`, inset by a small margin) into the visible area instead of Save. Notes are
+single-line by design (the delegate rejects newlines), so the caret always marks the typed line.
+All three call sites moved together (`keyboardDidShow`, `viewDidLayoutSubviews`,
+`textViewDidBeginEditing`); the gating (first responder + window attached) is unchanged, so the
+date and chore pickers still never yank the content. Accepted trade-off: while typing, Save can
+sit below the keyboard — dismissing the keyboard (Return) grows the viewport back and Save
+returns; manual scrolling is never fought because re-scrolls only run during layout passes.
+
+**Regression test:** `testEditorKeepsTypingLineVisible` (committed UI suite) — opens the editor,
+types in the notes box, and asserts the box stays between the sheet's bar and the keyboard
+(`notes.frame.minY >= bar.frame.maxY - 1` and `notes.frame.maxY <= keyboard.frame.minY + 1`).
+
+**Verification:**
+- The user's exact scenario reproduced through the scratch-copy harness (home row → detail →
+  Add → editor, type "Cleaned the toilet", marker-watcher screenshot): in dark and light the
+  typed line is fully visible with caret, the box's top border is intact, the "Notes:" label
+  shows, and nothing overlaps the keyboard.
+- UI suite **9/9 green** light (255.205 s) and **9/9 green** dark (255.357 s), both EXIT:0.
+- Regression test also green on the smallest available iPhone (iPhone 17e, 34.0 s) and on iPad
+  (A16, 18.2 s) — the caret scroll is computed from the live layout, so it adapts to any
+  viewport. The app is portrait-only on iPhone, so landscape/split-keyboard geometry cannot
+  occur.
+- Logic suite **39/39 green** in 0.033 s, EXIT:0.
+- Debug build OK; fresh-launch constraint-conflict grep = **0** — filtered by process, because
+  the bare predicate self-matches the `log show` command's own audit line (a count of 1 with no
+  ChoreTracker entries is that self-match, not a conflict).
