@@ -210,7 +210,9 @@ final class ChoreStore {
 
     // MARK: - Phase 2: the chore list itself is user data
 
-    private static let sortIndexAssignedKey = "ChoreStore.sortIndicesAssigned"
+    /// Internal (not private) because `ChoreBackup.swift`'s store extension marks the
+    /// order as explicitly assigned after an import.
+    static let sortIndexAssignedKey = "ChoreStore.sortIndicesAssigned"
 
     /// Gives every chore type a manual-order position. Stores written before `sortIndex` existed
     /// get one here, alphabetically — the order the list has always shown; ties fall back to the
@@ -323,9 +325,12 @@ extension UIViewController {
 
     /// Shows a store failure to the user. The old stack "handled" these with `fatalError`, which
     /// took the app down on a save conflict or an unmigratable store.
-    func presentStoreError(_ error: Error) {
+    ///
+    /// - Parameter title: what went wrong, e.g. the backup feature's "Couldn't export your
+    ///   backup"; the default suits ordinary save failures.
+    func presentStoreError(_ error: Error, title: String = "Couldn't save your chores") {
         let alert = UIAlertController(
-            title: "Couldn't save your chores",
+            title: title,
             message: error.localizedDescription,
             preferredStyle: .alert
         )

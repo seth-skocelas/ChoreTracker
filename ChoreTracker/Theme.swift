@@ -35,6 +35,11 @@ enum Theme {
     static let dueToday = color("DueToday", fallback: .systemOrange)
     static let done = color("Done", fallback: .systemGreen)
 
+    /// Solid green for surfaces that carry a white foreground — the swipe-to-done action's
+    /// background. `done` is a chip *text* color on a light wash; as a solid under white it
+    /// would fail contrast, so the solid surface gets its own darker pair of values.
+    static let doneSolid = color("DoneSolid", fallback: .systemGreen)
+
     private static func color(_ name: String, fallback: UIColor) -> UIColor {
         UIColor(named: name) ?? fallback
     }

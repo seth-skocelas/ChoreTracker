@@ -33,18 +33,25 @@
 		97AA00112F000001000000B2 /* SummaryChoreCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00102F000001000000B1 /* SummaryChoreCell.swift */; };
 		97AA00132F000001000000B4 /* SummaryVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00122F000001000000B3 /* SummaryVC.swift */; };
 		97AA00152F000001000000B6 /* MigrationCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00142F000001000000B5 /* MigrationCheck.swift */; };
-		97CE88B61E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */; };
-		97CE88B71E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */; };
-		97CE88B81E08A9A400D1EFFF /* LeagueGothic-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B41E08A9A400D1EFFF /* LeagueGothic-Italic.ttf */; };
+		97AA00172F000001000000B8 /* ChoreBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00162F000001000000B7 /* ChoreBackup.swift */; };
+		97AA00192F000001000000BA /* BackupRoundtripCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00182F000001000000B9 /* BackupRoundtripCheck.swift */; };
+		97BB00042F000001000000A4 /* ChoreStatusCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00032F000001000000A3 /* ChoreStatusCalculatorTests.swift */; };
+		97BB00062F000001000000A6 /* ElapsedIntervalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00052F000001000000A5 /* ElapsedIntervalTests.swift */; };
+		97BB00082F000001000000A8 /* SummaryStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00072F000001000000A7 /* SummaryStatsTests.swift */; };
+		97BB000A2F000001000000AA /* ChoreBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00092F000001000000A9 /* ChoreBackupTests.swift */; };
 		97CE88B91E08A9A400D1EFFF /* LeagueGothic-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */; };
 		97DE1E101DE2B11B00800A28 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */; };
-		97DFBDB61E06126900C290C4 /* Junction-bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 97DFBDB31E06126900C290C4 /* Junction-bold.otf */; };
-		97DFBDB71E06126900C290C4 /* Junction-light.otf in Resources */ = {isa = PBXBuildFile; fileRef = 97DFBDB41E06126900C290C4 /* Junction-light.otf */; };
-		97DFBDB81E06126900C290C4 /* Junction-regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 97DFBDB51E06126900C290C4 /* Junction-regular.otf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		97AE70091DE2B11B00800A28 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9719926A1DE2B11B00800A28 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 971992711DE2B11B00800A28;
+			remoteInfo = ChoreTracker;
+		};
+		97BB00102F000001000000B0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9719926A1DE2B11B00800A28 /* Project object */;
 			proxyType = 1;
@@ -62,7 +69,7 @@
 		971992821DE2B11B00800A28 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		971992841DE2B11B00800A28 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		971C46101E173D270073EFB1 /* SelectedChoreCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SelectedChoreCell.swift; sourceTree = "<group>"; };
-		971C46131E1797300073EFB1 /* ChoreType+CoreDataProperties.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = "ChoreType+CoreDataProperties.swift"; path = "../ChoreType+CoreDataProperties.swift"; sourceTree = "<group>"; };
+		971C46131E1797300073EFB1 /* ChoreType+CoreDataProperties.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChoreType+CoreDataProperties.swift"; sourceTree = "<group>"; };
 		9725747B1E03BD920055B971 /* Date+getElapsedInterval.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Date+getElapsedInterval.swift"; sourceTree = "<group>"; };
 		972A1C281DF368F300BADFED /* ChoreCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChoreCell.swift; sourceTree = "<group>"; };
 		972A1C2A1DF3736800BADFED /* ChoreType+CoreDataClass.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChoreType+CoreDataClass.swift"; sourceTree = "<group>"; };
@@ -83,15 +90,16 @@
 		97AA00102F000001000000B1 /* SummaryChoreCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryChoreCell.swift; sourceTree = "<group>"; };
 		97AA00122F000001000000B3 /* SummaryVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryVC.swift; sourceTree = "<group>"; };
 		97AA00142F000001000000B5 /* MigrationCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationCheck.swift; sourceTree = "<group>"; };
+		97AA00162F000001000000B7 /* ChoreBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreBackup.swift; sourceTree = "<group>"; };
+		97AA00182F000001000000B9 /* BackupRoundtripCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRoundtripCheck.swift; sourceTree = "<group>"; };
+		97BB00012F000001000000A1 /* ChoreTrackerLogicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChoreTrackerLogicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		97BB00032F000001000000A3 /* ChoreStatusCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreStatusCalculatorTests.swift; sourceTree = "<group>"; };
+		97BB00052F000001000000A5 /* ElapsedIntervalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElapsedIntervalTests.swift; sourceTree = "<group>"; };
+		97BB00072F000001000000A7 /* SummaryStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryStatsTests.swift; sourceTree = "<group>"; };
+		97BB00092F000001000000A9 /* ChoreBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreBackupTests.swift; sourceTree = "<group>"; };
 		97AA00072F000001000000A7 /* ChoreTracker2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ChoreTracker2.xcdatamodel; sourceTree = "<group>"; };
-		97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-CondensedItalic.ttf"; sourceTree = "<group>"; };
-		97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-CondensedRegular.ttf"; sourceTree = "<group>"; };
-		97CE88B41E08A9A400D1EFFF /* LeagueGothic-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-Italic.ttf"; sourceTree = "<group>"; };
 		97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-Regular.ttf"; sourceTree = "<group>"; };
 		97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		97DFBDB31E06126900C290C4 /* Junction-bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Junction-bold.otf"; sourceTree = "<group>"; };
-		97DFBDB41E06126900C290C4 /* Junction-light.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Junction-light.otf"; sourceTree = "<group>"; };
-		97DFBDB51E06126900C290C4 /* Junction-regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Junction-regular.otf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,6 +117,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		97BB000B2F000001000000AB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -117,6 +132,7 @@
 			children = (
 				971992741DE2B11B00800A28 /* ChoreTracker */,
 				97AE700A1DE2B11B00800A28 /* ChoreTrackerTests */,
+				97BB00022F000001000000A2 /* ChoreTrackerLogicTests */,
 				971992731DE2B11B00800A28 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -126,6 +142,7 @@
 			children = (
 				971992721DE2B11B00800A28 /* ChoreTracker.app */,
 				97AE70021DE2B11B00800A28 /* ChoreTrackerTests.xctest */,
+				97BB00012F000001000000A1 /* ChoreTrackerLogicTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -217,6 +234,8 @@
 				97AA000D2F000001000000AD /* UndoBanner.swift */,
 				97AA000E2F000001000000AF /* SummaryStats.swift */,
 				97AA00142F000001000000B5 /* MigrationCheck.swift */,
+				97AA00162F000001000000B7 /* ChoreBackup.swift */,
+				97AA00182F000001000000B9 /* BackupRoundtripCheck.swift */,
 			);
 			name = Support;
 			sourceTree = "<group>";
@@ -224,15 +243,20 @@
 		97DFBDB21E06125300C290C4 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
-				97CE88B21E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf */,
-				97CE88B31E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf */,
-				97CE88B41E08A9A400D1EFFF /* LeagueGothic-Italic.ttf */,
 				97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */,
-				97DFBDB31E06126900C290C4 /* Junction-bold.otf */,
-				97DFBDB41E06126900C290C4 /* Junction-light.otf */,
-				97DFBDB51E06126900C290C4 /* Junction-regular.otf */,
 			);
 			name = Fonts;
+			sourceTree = "<group>";
+		};
+		97BB00022F000001000000A2 /* ChoreTrackerLogicTests */ = {
+			isa = PBXGroup;
+			children = (
+				97BB00032F000001000000A3 /* ChoreStatusCalculatorTests.swift */,
+				97BB00052F000001000000A5 /* ElapsedIntervalTests.swift */,
+				97BB00072F000001000000A7 /* SummaryStatsTests.swift */,
+				97BB00092F000001000000A9 /* ChoreBackupTests.swift */,
+			);
+			path = ChoreTrackerLogicTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -273,6 +297,24 @@
 			productReference = 97AE70021DE2B11B00800A28 /* ChoreTrackerTests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		97BB000E2F000001000000AE /* ChoreTrackerLogicTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 97BB00112F000001000000B1 /* Build configuration list for PBXNativeTarget "ChoreTrackerLogicTests" */;
+			buildPhases = (
+				97BB000D2F000001000000AD /* Sources */,
+				97BB000B2F000001000000AB /* Frameworks */,
+				97BB000C2F000001000000AC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				97BB000F2F000001000000AF /* PBXTargetDependency */,
+			);
+			name = ChoreTrackerLogicTests;
+			productName = ChoreTrackerLogicTests;
+			productReference = 97BB00012F000001000000A1 /* ChoreTrackerLogicTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -308,6 +350,7 @@
 			targets = (
 				971992711DE2B11B00800A28 /* ChoreTracker */,
 				97AE70011DE2B11B00800A28 /* ChoreTrackerTests */,
+				97BB000E2F000001000000AE /* ChoreTrackerLogicTests */,
 			);
 		};
 /* End PBXProject section */
@@ -318,19 +361,20 @@
 			buildActionMask = 2147483647;
 			files = (
 				97CE88B91E08A9A400D1EFFF /* LeagueGothic-Regular.ttf in Resources */,
-				97CE88B71E08A9A400D1EFFF /* LeagueGothic-CondensedRegular.ttf in Resources */,
-				97DFBDB81E06126900C290C4 /* Junction-regular.otf in Resources */,
-				97DFBDB71E06126900C290C4 /* Junction-light.otf in Resources */,
-				97DFBDB61E06126900C290C4 /* Junction-bold.otf in Resources */,
 				971992831DE2B11B00800A28 /* LaunchScreen.storyboard in Resources */,
-				97CE88B81E08A9A400D1EFFF /* LeagueGothic-Italic.ttf in Resources */,
 				971992801DE2B11B00800A28 /* Assets.xcassets in Resources */,
 				9719927B1DE2B11B00800A28 /* Main.storyboard in Resources */,
-				97CE88B61E08A9A400D1EFFF /* LeagueGothic-CondensedItalic.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		97AE70051DE2B11B00800A28 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		97BB000C2F000001000000AC /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -354,6 +398,8 @@
 				97AA00112F000001000000B2 /* SummaryChoreCell.swift in Sources */,
 				97AA00132F000001000000B4 /* SummaryVC.swift in Sources */,
 				97AA00152F000001000000B6 /* MigrationCheck.swift in Sources */,
+				97AA00172F000001000000B8 /* ChoreBackup.swift in Sources */,
+				97AA00192F000001000000BA /* BackupRoundtripCheck.swift in Sources */,
 				972A1C2E1DF3736800BADFED /* ChoreType+CoreDataClass.swift in Sources */,
 				9725747C1E03BD920055B971 /* Date+getElapsedInterval.swift in Sources */,
 				971C46111E173D270073EFB1 /* SelectedChoreCell.swift in Sources */,
@@ -378,6 +424,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		97BB000D2F000001000000AD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				97BB00042F000001000000A4 /* ChoreStatusCalculatorTests.swift in Sources */,
+				97BB00062F000001000000A6 /* ElapsedIntervalTests.swift in Sources */,
+				97BB00082F000001000000A8 /* SummaryStatsTests.swift in Sources */,
+				97BB000A2F000001000000AA /* ChoreBackupTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -385,6 +442,11 @@
 			isa = PBXTargetDependency;
 			target = 971992711DE2B11B00800A28 /* ChoreTracker */;
 			targetProxy = 97AE70091DE2B11B00800A28 /* PBXContainerItemProxy */;
+		};
+		97BB000F2F000001000000AF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 971992711DE2B11B00800A28 /* ChoreTracker */;
+			targetProxy = 97BB00102F000001000000B0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -579,6 +641,34 @@
 			};
 			name = Release;
 		};
+		97BB00122F000001000000B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			BUNDLE_LOADER = "$(TEST_HOST)";
+			GENERATE_INFOPLIST_FILE = YES;
+			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerLogicTests;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChoreTracker.app/ChoreTracker";
+			};
+			name = Debug;
+		};
+		97BB00132F000001000000B3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			BUNDLE_LOADER = "$(TEST_HOST)";
+			GENERATE_INFOPLIST_FILE = YES;
+			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerLogicTests;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChoreTracker.app/ChoreTracker";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -605,6 +695,15 @@
 			buildConfigurations = (
 				97AE700C1DE2B11B00800A28 /* Debug */,
 				97AE700D1DE2B11B00800A28 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		97BB00112F000001000000B1 /* Build configuration list for PBXNativeTarget "ChoreTrackerLogicTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				97BB00122F000001000000B2 /* Debug */,
+				97BB00132F000001000000B3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

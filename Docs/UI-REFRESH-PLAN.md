@@ -348,3 +348,90 @@ SwiftUI migration ever revisits this.
 **Still open after Phase 4:** editor layout at accessibility text sizes, export/import, and
 cleanup — deleting `ChoreTypeCell.swift` and moving `ChoreType+CoreDataProperties.swift` in from
 the repo root (Phase 5).
+## 9. Phase 5 — what changed (2026-12-11)
+
+**Decisions.** The backup is schema-versioned JSON (`schemaVersion = 1`), pretty-printed with sorted
+keys so two exports of the same store are byte-identical. Dates ride as JSON *numbers* (seconds since
+Apple's reference date) rather than ISO strings: the default `.deferredToDate` strategy round-trips a
+`Double` exactly, so a sub-second timestamp survives the trip an ISO string would truncate. The
+event→type link is a `typeIndex` into the file's own `choreTypes` array, resolved at encode time by
+object identity — two chore types may share a name, and legacy type-less events import back
+type-less. Import is atomic: decode and validate before anything is presented or deleted, then one
+save with rollback on failure, so a damaged or foreign file is refused with a reason and the store
+can never end up half-wiped. The replacement confirmation names both sides' counts first.
+
+The round-trip proof is a debug-only screen (`--debug-backup-roundtrip`), following the
+`MigrationCheck` pattern: export the live store → wipe it → import the file back through the same
+code the Import button uses → report PASS/FAIL on screen. Because the import is atomic, a failing
+check cannot damage the store it runs against.
+
+The logic tests target pure functions only — `ChoreStatusCalculator`, `getElapsedInterval`,
+`SummaryStats`, and the backup encode/decode + comparators. The Core Data object graph is covered
+end-to-end by the UI tests and debug screens instead of being rebuilt on stand-in data. The new
+`ChoreTrackerLogicTests` target hosts in the app (`TEST_HOST`) and the whole suite runs in ~30 ms.
+
+Cleanup: `ChoreTypeCell.swift` deleted (Phase 0 flagged it dead), `ChoreType+CoreDataProperties.swift`
+moved in from the repo root, and of the seven font files only `LeagueGothic-Regular.ttf` survives —
+the nav-title face — with `UIAppFonts` trimmed to match.
+
+Accessibility: the four light-mode chip colors were darkened so chip text on the 15% tint clears
+4.5:1 (they measured 3.39–4.34 before; 4.84–4.90 after). The swipe-to-done action gets its own
+`DoneSolid` token: white on the chip green is fine in light mode but was 1.70:1 on the dark-mode
+value, so the solid surface carries a darker pair (5.16:1 in dark now). The editor's notes text view
+gets an `accessibilityLabel` matching its visible "Notes:" label. Home-row VoiceOver order was
+audited and deliberately left as-is: it matches the visual layout (name → Done button → chip →
+elapsed → note), the row tap navigates, swipe actions are exposed to VoiceOver automatically, and
+the long-press editor stays reachable through the Manage sheet.
+
+| File | Change |
+| --- | --- |
+| `ChoreBackup.swift` (new) | `ChoreBackupFile` / `ChoreBackupType` / `ChoreBackupEvent` Codable DTOs (`Equatable` for tests), `encode`/`decode` with deterministic ordering (types by manual index then name, events by date with undated last), sub-second-safe date encoding, and the store extension: `exportBackupData()` and `importBackupData()` (validate-first, replace-all, one save, rollback). Refuses files from a newer schema version instead of half-importing. |
+| `BackupRoundtripCheck.swift` (new, whole file inside `#if DEBUG`) | The export → wipe → import harness and its report screen; seeds the first-launch defaults when the store is empty; launch argument `--debug-backup-roundtrip`; runs on the main queue after the store's async load (Core Data contexts are not thread-safe). |
+| `ManageChoresVC.swift` | Backup section: "Export Backup…" writes the JSON file and hands it to the share sheet; "Import Backup…" opens the document picker (`asCopy`), decodes + validates, waits out the picker's dismissal animation, then confirms with both sides' counts before replacing. Rows carry accessibility identifiers; chore rows carry a name-based one because `UIListContentConfiguration` text views are double-exposed in the AX tree. |
+| `ChoreStore.swift` | `sortIndexAssignedKey` opened from `private` to internal (the import marks order as explicitly assigned); `presentStoreError` gained a defaulted `title:` so backup failures can say "Couldn't export your backup" while existing call sites are untouched. |
+| `SceneDelegate.swift` | Routes `--debug-backup-roundtrip` to the harness screen (after the migration check, before the debug verification screen), touching the store first so its async load starts. |
+| `Theme.swift`, `Assets.xcassets` | Light-mode `Overdue`/`DueToday`/`Accent`/`Done` darkened (chip text on tint now ≥ 4.84:1); new `DoneSolid` color set for surfaces carrying a white foreground (swipe-to-done background). |
+| `MainVC.swift` | The swipe action's background is `Theme.doneSolid` (white-on-chip-green measured 1.70:1 in dark). |
+| `ChoreDetailsVC.swift` | `notes.accessibilityLabel = "Notes"`. |
+| `ChoreTrackerLogicTests/` (new) | Four test files, 39 tests: status calculator (interval vs explicit due date, section titles, VoiceOver phrases), elapsed intervals (pluralization, the 52-day weeks ceiling, calendar months/years), summary stats (streaks on whole calendar days, week/month window boundaries), backup (sub-second round trip, nil-field survival, foreign/newer-schema refusal, deterministic ordering). |
+| `Scripts/run-logic-tests.sh` (new), `ChoreTrackerLogicTest.xcscheme` (new) | The logic suite's runner and shared scheme. |
+| `project.pbxproj` | Hand-registered (classic project, no synchronized groups): the two new app files, the whole logic-test target (native target, build phases, dependency on the app, Debug/Release configurations), the moved `ChoreType+CoreDataProperties.swift` path, and removal of the six dead font references. |
+| `ChoreTrackerUITests.swift` | Four new tests: `testBackupRoundtripCheck` (the harness reports "Backup round-trip passed"), `testDarkModeLaunch` (`--debug-appearance=dark` through the whole core flow), `testManageChoresAddAndDelete` (self-healing: clears leftovers from failed runs, scrolls to rows below the fold, adds, deletes, dismisses), `testEditorDoneDismissesSheet` (one tap on Done). Dismissal assertions poll `isHittable` — a button that merely exists behind a page sheet proves nothing. |
+| Deleted / moved | `ChoreTypeCell.swift`, six font files (Junction ×3, League Gothic variants ×3); `ChoreType+CoreDataProperties.swift` moved from the repo root into `ChoreTracker/`. `SummaryVC` needed no deletion — Phase 4 rewrote it. |
+
+**Verification**
+
+- `xcodebuild build -configuration Debug` → SUCCEEDED, with zero warnings in any Phase-5-touched
+  file (the remaining warnings are pre-existing: MainVC's unused `left`/`right`, the storyboard's
+  "Plain Style" navigation item, AppIntents metadata).
+- `xcodebuild build -configuration Release -destination 'generic/platform=iOS Simulator'` →
+  SUCCEEDED. Debug-code exclusion verified against the Release binary: zero occurrences of
+  `--debug-backup-roundtrip`, `--debug-migration-check`, `--debug-verification`,
+  `--debug-appearance=`, `--debug-content-size=` and their screen titles — while the Debug
+  `ChoreTracker.debug.dylib` contains them (Xcode 15+ puts app code in the dylib, so the Release
+  main binary is the only meaningful check). Production backup strings ("Couldn't export your
+  backup", "ChoreTracker-Backup-", "Import Backup") are present in Release, and `DoneSolid` is
+  compiled into `Assets.car` (assetutil ×2).
+- UI suite: `./Scripts/run-ui-tests.sh` → **8/8 green in light** and **8/8 green in dark**
+  (`simctl ui … appearance dark` + relaunch), both EXIT:0. The suite grew from 4 to 8 tests.
+- Logic suite: `./Scripts/run-logic-tests.sh` → **39/39 green** in 0.033 s.
+- Constraint-conflict gate: after a fresh launch, `log show … | grep -c "Unable to simultaneously
+  satisfy"` = **0**.
+- Legibility numbers: light-mode chip text on the 15% tint measured 3.39–4.34 before the fix and
+  4.84–4.90 after (Overdue / DueToday / Accent / Done); dark chips measure 6.79–10.52; white on
+  `DoneSolid` measures 6.06 light / 5.16 dark. Home screenshots pixel-sampled in both appearances
+  confirm the chips render as computed (light chip region averages (214, 221, 234) — blue tint with
+  accent text; dark (26, 38, 61)).
+- Screenshots, all reviewed: home in light/dark × default/ax-xxxl; the Manage sheet showing the
+  Backup section in light/dark × default/ax-xxxl (captured through a scratch-copy throwaway test
+  plus a host-side marker watcher, since the sheet is taps deep); the editor in light/dark; the
+  summary screen in light/dark. AX-size rows stack as designed, Backup subtitles wrap legibly, and
+  nothing overlaps or disappears in either appearance.
+- Known cosmetic limits at ax-xxxl, recorded rather than fixed: single-line text truncates with an
+  ellipsis when it cannot fit — the home elapsed label ("3 min…", a pattern since Phase 2) and the
+  new Backup row titles. All type still scales and wraps where the layout allows it; letting those
+  lines wrap at accessibility sizes is optional Phase 6 polish.
+
+**Still open after Phase 5:** the Phase 6 option from decision 1 (SwiftUI list + editors on top of
+the `ChoreStore` data layer), and the optional local notifications for overdue chores (a Phase 4
+option that was never taken up).

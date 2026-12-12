@@ -58,6 +58,9 @@ class ChoreDetailsVC: UIViewController, UIPickerViewDataSource, UIPickerViewDele
         chorePicker.delegate = self
         chorePicker.dataSource = self
         notes.delegate = self
+        // The visible "Notes:" label is read as its own element; the box itself needs the
+        // same words so VoiceOver announces what it is before the user types into it.
+        notes.accessibilityLabel = "Notes"
 
         applyNotesStyling()
         applyDynamicType()

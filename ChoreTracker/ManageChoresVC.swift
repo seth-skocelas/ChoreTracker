@@ -10,11 +10,13 @@ import UIKit
 import CoreData
 
 /// The "Manage Chores" sheet: the chore list as user data — add, rename, schedule, archive,
-/// delete, and reorder chore types. Presented as a page sheet from the home screen.
+/// delete, and reorder chore types — plus the Backup section: export the whole store to a
+/// JSON file through the share sheet, or import one back (replacing all data, after a
+/// confirmation that names both sides' counts). Presented as a page sheet from the home screen.
 ///
-/// Tapping a row opens an action sheet; "Edit" switches the list into reorder-and-delete mode;
-/// archived types collect in their own section at the bottom.
-final class ManageChoresVC: UITableViewController {
+/// Tapping a chore row opens an action sheet; "Edit" switches the list into reorder-and-delete
+/// mode; archived types collect in their own section.
+final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
 
     private let store = ChoreStore.shared
 
@@ -27,6 +29,25 @@ final class ManageChoresVC: UITableViewController {
     var onChanges: (() -> Void)?
 
     private let cellIdentifier = "ManageCell"
+
+    /// The backup section's two rows. Identifiers so a UI test can find them without
+    /// depending on the copy.
+    static let exportRowIdentifier = "exportBackupRow"
+    static let importRowIdentifier = "importBackupRow"
+
+    /// Which block of rows one section shows. The backup section is always last.
+    private enum SectionKind {
+        case chores
+        case archived
+        case backup
+    }
+
+    private var sectionKinds: [SectionKind] {
+        var kinds: [SectionKind] = [.chores]
+        if !archivedChores.isEmpty { kinds.append(.archived) }
+        kinds.append(.backup)
+        return kinds
+    }
 
     init() {
         super.init(style: .plain)
@@ -41,6 +62,9 @@ final class ManageChoresVC: UITableViewController {
 
         title = "Manage Chores"
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: cellIdentifier)
+        // Found by UI tests without depending on the copy — and without matching the home
+        // list's rows, which reload underneath the sheet while it is open.
+        tableView.accessibilityIdentifier = "manageChoresTable"
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done,
                                                            target: self,
@@ -68,25 +92,52 @@ final class ManageChoresVC: UITableViewController {
     // MARK: - Table view data source
 
     override func numberOfSections(in tableView: UITableView) -> Int {
-        archivedChores.isEmpty ? 1 : 2
+        sectionKinds.count
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        section == 0 ? "Chores" : "Archived"
+        switch sectionKinds[section] {
+        case .chores: return "Chores"
+        case .archived: return "Archived"
+        case .backup: return "Backup"
+        }
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        section == 0 ? activeChores.count : archivedChores.count
+        switch sectionKinds[section] {
+        case .chores: return activeChores.count
+        case .archived: return archivedChores.count
+        case .backup: return 2
+        }
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: cellIdentifier, for: indexPath)
-        let chore = chore(at: indexPath)
-
         var config = cell.defaultContentConfiguration()
-        config.text = chore.name ?? "Untitled chore"
-        config.secondaryText = detailText(for: chore)
-        config.secondaryTextProperties.color = .secondaryLabel
+
+        switch sectionKinds[indexPath.section] {
+        case .chores, .archived:
+            let chore = chore(at: indexPath)
+            let name = chore.name ?? "Untitled chore"
+            config.text = name
+            config.secondaryText = detailText(for: chore)
+            config.secondaryTextProperties.color = .secondaryLabel
+            // Found by UI tests without depending on the copy — the same reason the backup
+            // rows carry identifiers. The configuration's text views are double-exposed in
+            // the accessibility tree, so a text query cannot single a row out; the cell can.
+            cell.accessibilityIdentifier = "manageChoreCell-\(name)"
+        case .backup:
+            if indexPath.row == 0 {
+                config.text = "Export Backup…"
+                config.secondaryText = "Save a JSON copy of every chore and entry"
+                cell.accessibilityIdentifier = Self.exportRowIdentifier
+            } else {
+                config.text = "Import Backup…"
+                config.secondaryText = "Replace all data with a backup file"
+                cell.accessibilityIdentifier = Self.importRowIdentifier
+            }
+            config.secondaryTextProperties.color = .secondaryLabel
+        }
         cell.contentConfiguration = config
         return cell
     }
@@ -112,24 +163,26 @@ final class ManageChoresVC: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
-        indexPath.section == 0 && tableView.isEditing
+        sectionKinds[indexPath.section] == .chores && tableView.isEditing
     }
 
     override func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath,
                             to destinationIndexPath: IndexPath) {
-        guard sourceIndexPath.section == 0, destinationIndexPath.section == 0 else { return }
+        guard sectionKinds[sourceIndexPath.section] == .chores,
+              sectionKinds[destinationIndexPath.section] == .chores else { return }
         let moved = activeChores.remove(at: sourceIndexPath.row)
         activeChores.insert(moved, at: destinationIndexPath.row)
         mutate { try store.reorderChoreTypes(activeChores) }
     }
 
     override func tableView(_ tableView: UITableView, editingStyleForRowAt indexPath: IndexPath) -> UITableViewCell.EditingStyle {
-        .delete
+        // Backup rows are actions, not data: they never carry a delete control.
+        sectionKinds[indexPath.section] == .backup ? .none : .delete
     }
 
     override func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle,
                             forRowAt indexPath: IndexPath) {
-        guard editingStyle == .delete else { return }
+        guard editingStyle == .delete, sectionKinds[indexPath.section] != .backup else { return }
         confirmDelete(chore(at: indexPath))
     }
 
@@ -138,6 +191,15 @@ final class ManageChoresVC: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         guard !tableView.isEditing else { return }
+
+        if sectionKinds[indexPath.section] == .backup {
+            if indexPath.row == 0 {
+                exportBackup()
+            } else {
+                importBackup()
+            }
+            return
+        }
         presentRowActions(for: chore(at: indexPath))
     }
 
@@ -264,6 +326,87 @@ final class ManageChoresVC: UITableViewController {
         presentAfterDismissal(alert)
     }
 
+    // MARK: - Backup: export and import
+
+    /// Writes the whole store to a JSON file and hands it to the share sheet, which is
+    /// how the file reaches the Files app (or AirDrop, or Mail).
+    private func exportBackup() {
+        do {
+            let data = try store.exportBackupData()
+            let url = try ChoreBackup.writeExportFile(data)
+            let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            if let popover = activity.popoverPresentationController {
+                popover.sourceView = tableView
+                popover.sourceRect = CGRect(x: tableView.bounds.midX,
+                                            y: tableView.bounds.midY,
+                                            width: 0, height: 0)
+                popover.permittedArrowDirections = []
+            }
+            present(activity, animated: true)
+        } catch {
+            presentStoreError(error, title: "Couldn't export your backup")
+        }
+    }
+
+    /// Opens the document picker for backup files. `asCopy` moves the picked file into
+    /// the app's own temporary directory, so reading it needs no security-scoped access.
+    private func importBackup() {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else { return }
+        do {
+            let data = try Data(contentsOf: url)
+            // Decode and validate before anything is presented or replaced, so a damaged
+            // or foreign file is refused with a reason instead of half-imported.
+            let file = try ChoreBackup.decode(data)
+            // The picker dismisses itself with an animation after handing over the URL;
+            // presenting over that animation is rejected, so wait it out.
+            presentWhenReady { self.confirmImport(data: data, file: file) }
+        } catch {
+            presentStoreError(error, title: "Couldn't read that file")
+        }
+    }
+
+    /// Replacement is destructive, so the confirmation names both sides' counts before
+    /// anything is deleted.
+    private func confirmImport(data: Data, file: ChoreBackupFile) {
+        let currentTypeCount = activeChores.count + archivedChores.count
+        let currentEventCount = (try? store.fetch(ChoreEvent.fetchRequest()))?.count ?? 0
+        let alert = UIAlertController(
+            title: "Replace all data?",
+            message: "Importing replaces your \(currentTypeCount) \(currentTypeCount == 1 ? "chore" : "chores") and \(currentEventCount) \(currentEventCount == 1 ? "entry" : "entries") with the backup's \(file.choreTypes.count) \(file.choreTypes.count == 1 ? "chore" : "chores") and \(file.choreEvents.count) \(file.choreEvents.count == 1 ? "entry" : "entries"). This can't be undone.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Import", style: .destructive) { [weak self] _ in
+            self?.performImport(data)
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        presentAfterDismissal(alert)
+    }
+
+    private func performImport(_ data: Data) {
+        do {
+            let restored = try store.importBackupData(data)
+            reload()
+            onChanges?()
+            let types = restored.typeCount
+            let events = restored.eventCount
+            let alert = UIAlertController(
+                title: "Backup imported",
+                message: "Restored \(types) \(types == 1 ? "chore" : "chores") and \(events) \(events == 1 ? "entry" : "entries").",
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            presentAfterDismissal(alert)
+        } catch {
+            presentStoreError(error, title: "Couldn't import this backup")
+        }
+    }
+
     // MARK: - Helpers
 
     /// Runs one edit, reports a failure, and lets the presenting screen know the list changed.
@@ -282,6 +425,26 @@ final class ManageChoresVC: UITableViewController {
         DispatchQueue.main.async { [weak self] in
             self?.present(alert, animated: true)
         }
+    }
+
+    /// Runs `action` once nothing is being presented any more, polling briefly while a
+    /// dismissal animation (the document picker's, typically) is still in flight.
+    private var presentRetryCount = 0
+
+    private func presentWhenReady(action: @escaping () -> Void) {
+        guard presentedViewController == nil else {
+            guard presentRetryCount < 20 else {
+                presentRetryCount = 0
+                return
+            }
+            presentRetryCount += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                self?.presentWhenReady(action: action)
+            }
+            return
+        }
+        presentRetryCount = 0
+        action()
     }
 
     @objc private func dismissSheet() {

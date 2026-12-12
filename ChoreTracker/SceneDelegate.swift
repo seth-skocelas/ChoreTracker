@@ -79,6 +79,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if ProcessInfo.processInfo.arguments.contains(MigrationCheck.launchArgument) {
             return UINavigationController(rootViewController: MigrationCheckViewController())
         }
+        if ProcessInfo.processInfo.arguments.contains(BackupRoundtripCheck.launchArgument) {
+            // Touch the store first so its (asynchronous) load starts before the check
+            // screen appears and runs against it.
+            _ = ChoreStore.shared.isAvailable
+            return UINavigationController(rootViewController: BackupRoundtripCheckViewController())
+        }
         if ProcessInfo.processInfo.arguments.contains(DebugVerificationVC.launchArgument) {
             return UINavigationController(rootViewController: DebugVerificationVC.fromLaunchArguments())
         }

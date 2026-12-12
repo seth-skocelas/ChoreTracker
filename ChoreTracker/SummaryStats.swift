@@ -59,7 +59,7 @@ struct ChoreSummaryRow: Identifiable {
 /// Consecutive-completion streaks for one chore. A streak is a run of consecutive completions
 /// where each gap stays within the chore's interval; `current` is the trailing run and is 0
 /// once the last completion is older than the interval (the streak is broken).
-struct ChoreStreak {
+struct ChoreStreak: Equatable {
     let current: Int
     let best: Int
 }

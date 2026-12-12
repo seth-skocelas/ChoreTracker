@@ -248,7 +248,7 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
             self?.markDone(chore)
             succeed(true)
         }
-        done.backgroundColor = Theme.done
+        done.backgroundColor = Theme.doneSolid
         done.image = UIImage(systemName: "checkmark")
         return UISwipeActionsConfiguration(actions: [done])
     }

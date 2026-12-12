@@ -202,6 +202,188 @@ final class ChoreTrackerUITests: XCTestCase {
         XCTAssertTrue(monthOverview.waitForExistence(timeout: 5), "month overview never appeared")
     }
 
+    /// Phase 5 acceptance: export → wipe → import restores the same data. The app runs the
+    /// check when launched with `--debug-backup-roundtrip` (debug builds only): it exports the
+    /// live store to JSON, wipes the store, and imports the backup back through the same code
+    /// the Import button uses. The import is atomic, so a failure cannot leave the store
+    /// half-wiped.
+    func testBackupRoundtripCheck() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+
+        app.launchArguments = ["--debug-backup-roundtrip"]
+        app.launch()
+
+        let result = app.staticTexts["backupResult"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10), "backup round-trip screen never appeared")
+
+        // The check waits for the store's async load before fetching; wait for the report
+        // instead of reading "Running…".
+        let reported = app.staticTexts
+            .matching(NSPredicate(format: "label BEGINSWITH 'Backup round-trip'"))
+            .firstMatch
+        guard reported.waitForExistence(timeout: 60) else {
+            XCTFail("backup round-trip never reported; labels were \(app.staticTexts.allElementsBoundByIndex.prefix(12).map { $0.label })")
+            return
+        }
+        XCTAssertEqual(reported.label, "Backup round-trip passed",
+                       "backup round-trip failed; on-screen detail was \(app.staticTexts.allElementsBoundByIndex.map { $0.label })")
+    }
+
+    /// Dark-mode launch: `--debug-appearance=dark` (debug builds only) overrides the window's
+    /// user interface style, so the core flow can be exercised in dark without touching the
+    /// simulator's appearance. These assertions prove every screen still renders and responds
+    /// in dark; the pixel-level colour checks live in the screenshot verification pass.
+    func testDarkModeLaunch() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+
+        app.launchArguments = ["--debug-appearance=dark"]
+        app.launch()
+
+        let homeBar = app.navigationBars["MyChoreTracker"]
+        XCTAssertTrue(homeBar.waitForExistence(timeout: 15), "home screen never appeared in dark mode")
+        XCTAssertTrue(app.tables.cells.firstMatch.waitForExistence(timeout: 5), "chore list never appeared in dark mode")
+
+        app.tables.cells.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Oldest"].waitForExistence(timeout: 5), "selected chore list never appeared in dark mode")
+
+        app.navigationBars.buttons["Add"].tap()
+        XCTAssertTrue(app.navigationBars["Add/Edit Chore"].waitForExistence(timeout: 5), "editor sheet never appeared in dark mode")
+
+        app.navigationBars["Add/Edit Chore"].buttons["Done"].tap()
+        XCTAssertTrue(waitUntilHittable(app.buttons["Oldest"]), "Done did not dismiss the editor in dark mode")
+    }
+
+    /// The Manage Chores sheet: add a chore type, see it in the list, delete it again through
+    /// the row's action sheet, and close with one tap on Done. Also proves the Backup section's
+    /// two action rows are present — the export/import flows themselves need the share sheet
+    /// and document picker, which the round-trip harness covers end to end.
+    func testManageChoresAddAndDelete() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["MyChoreTracker"].waitForExistence(timeout: 15), "home screen never appeared")
+        app.buttons["Manage"].tap()
+        XCTAssertTrue(app.navigationBars["Manage Chores"].waitForExistence(timeout: 5), "manage sheet never appeared")
+
+        // The Backup section is always last, with exactly its two action rows. Found by
+        // accessibility identifier so the test does not depend on the copy.
+        let exportRow = app.cells["exportBackupRow"]
+        let importRow = app.cells["importBackupRow"]
+        XCTAssertTrue(exportRow.waitForExistence(timeout: 5), "export backup row missing")
+        XCTAssertTrue(importRow.exists, "import backup row missing")
+
+        let manageTable = app.tables["manageChoresTable"]
+        let choreRowPredicate = NSPredicate(format: "identifier == 'manageChoreCell-Manage Test Chore'")
+
+        // Self-heal: a failed earlier run can leave "Manage Test Chore" rows behind (the
+        // delete step never ran), so clear any leftovers before adding ours.
+        let leftovers = manageTable.cells.matching(choreRowPredicate)
+        var guardCount = 0
+        while leftovers.firstMatch.exists && guardCount < 12 {
+            guardCount += 1
+            guard let leftover = hittableMatch(in: manageTable, query: leftovers) else {
+                XCTFail("leftover manage rows never became tappable")
+                break
+            }
+            leftover.tap()
+            tapButton(onAlert: app, "Delete…")
+            tapButton(onAlert: app, "Delete")
+        }
+
+        // Add a chore type: the + button, then the name prompt.
+        app.navigationBars["Manage Chores"].buttons["Add"].tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "name prompt never appeared")
+        field.tap()
+        field.typeText("Manage Test Chore")
+        tapButton(onAlert: app, "Add")
+
+        // Scoped to the sheet's table: the home list reloads underneath the sheet (the
+        // onChanges callback), so the new chore's name matches in two places otherwise.
+        let addedCell = manageTable.staticTexts["Manage Test Chore"]
+        XCTAssertTrue(addedCell.waitForExistence(timeout: 5), "new chore type never appeared in the list")
+
+        // Delete it again: tap the row — the cell carries the name-based identifier, since
+        // the configuration's text views are double-exposed in the AX tree (and the
+        // double-exposure reaches the cell node itself) — then "Delete…", and confirm.
+        let rows = manageTable.cells.matching(choreRowPredicate)
+        let row = try XCTUnwrap(hittableMatch(in: manageTable, query: rows),
+                                "the new manage row never became tappable")
+        row.tap()
+        tapButton(onAlert: app, "Delete…")
+        tapButton(onAlert: app, "Delete")
+        XCTAssertFalse(addedCell.waitForExistence(timeout: 5), "chore type survived deletion")
+
+        // One tap on Done closes the sheet; the home screen's own controls become tappable
+        // again (existence alone proves nothing while the sheet covers them).
+        app.navigationBars["Manage Chores"].buttons["Done"].tap()
+        XCTAssertTrue(waitUntilHittable(app.buttons["Manage"]), "manage sheet did not dismiss")
+    }
+
+    /// One-tap Done: the editor sheet's explicit Done bar button dismisses it in a single tap
+    /// (a sheet has no back button to fall back on).
+    func testEditorDoneDismissesSheet() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["MyChoreTracker"].waitForExistence(timeout: 15), "home screen never appeared")
+        app.tables.cells.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Oldest"].waitForExistence(timeout: 5), "selected chore list never appeared")
+
+        app.navigationBars.buttons["Add"].tap()
+        XCTAssertTrue(app.navigationBars["Add/Edit Chore"].waitForExistence(timeout: 5), "editor sheet never appeared")
+
+        app.navigationBars["Add/Edit Chore"].buttons["Done"].tap()
+        XCTAssertTrue(waitUntilHittable(app.buttons["Oldest"]), "one tap on Done did not dismiss the editor")
+    }
+
+    /// Polls until `element` is frontmost and tappable. A button that merely exists in the
+    /// tree says nothing about whether the sheet covering it has gone away — controls behind
+    /// a page sheet stay in the hierarchy the whole time.
+    private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.isHittable { return true }
+            usleep(250_000)
+        }
+        return element.isHittable
+    }
+
+    /// Scrolls `table` until `query` has a hittable match. A freshly added row lands below
+    /// the fold in the sheet, and leftovers from failed runs sit further down still.
+    private func hittableMatch(in table: XCUIElement, query: XCUIElementQuery, attempts: Int = 10) -> XCUIElement? {
+        for _ in 0..<attempts {
+            if let hit = query.allElementsBoundByIndex.first(where: { $0.isHittable }) {
+                return hit
+            }
+            table.swipeUp()
+            usleep(400_000)
+        }
+        return nil
+    }
+
+    /// Taps a button on the frontmost alert or action sheet. UIAlertController(.alert) usually
+    /// shows up under `alerts`, but which query reaches it has varied across iOS versions, so
+    /// fall back to the app's button tree (action-sheet buttons live there directly).
+    private func tapButton(onAlert app: XCUIApplication, _ title: String) {
+        let scoped = app.alerts.buttons[title]
+        if scoped.waitForExistence(timeout: 3) {
+            scoped.tap()
+            return
+        }
+        let direct = app.buttons[title]
+        XCTAssertTrue(direct.waitForExistence(timeout: 5), "alert button '\(title)' never appeared")
+        direct.tap()
+    }
+
     private func tapBack(app: XCUIApplication) {
         let bar = app.navigationBars.firstMatch
         for label in ["MyChoreTracker", "Back", " "] where bar.buttons[label].exists {
