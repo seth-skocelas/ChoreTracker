@@ -393,6 +393,49 @@ final class ChoreTrackerUITests: XCTestCase {
                       "relaunch re-seeded the store after a reset")
     }
 
+    /// Phase 8 acceptance: search narrows the list live to exactly one seeded chore, a query
+    /// nothing matches shows the no-match state with a clear action, and clearing restores the
+    /// full list. Runs before the reset test alphabetically (F < R), so the store still holds the
+    /// seeded chores it searches for.
+    func testFindChoresBySearch() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["MyChoreTracker"].waitForExistence(timeout: 15), "home screen never appeared")
+
+        let search = app.searchFields["choreSearchField"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "search field never appeared")
+
+        // The seeded store holds "Vacuum"; searching for it narrows the list to exactly one row.
+        search.tap()
+        search.typeText("Vacuum")
+        var singleRow = false
+        for _ in 0..<20 {
+            if app.tables.cells.count == 1 { singleRow = true; break }
+            usleep(250_000)
+        }
+        XCTAssertTrue(singleRow, "search did not narrow the list to one row; cells: \(app.tables.cells.count)")
+        XCTAssertTrue(app.tables.cells.firstMatch.staticTexts["Vacuum"].exists,
+                      "the one remaining row is not Vacuum")
+
+        // A query nothing matches shows the no-match state with a clear action.
+        search.typeText("zzz")
+        let noMatch = app.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS 'No chores match'"))
+            .firstMatch
+        XCTAssertTrue(noMatch.waitForExistence(timeout: 5), "no-match state never appeared")
+        XCTAssertTrue(app.buttons["Clear Search"].exists, "clear-search action missing")
+
+        // Clearing restores the full list.
+        app.buttons["Clear Search"].tap()
+        XCTAssertTrue(app.staticTexts["Vacuum"].waitForExistence(timeout: 5),
+                      "clearing the search did not restore the list")
+        XCTAssertGreaterThan(app.tables.cells.count, 1,
+                             "clearing the search did not restore the full list")
+    }
+
     /// One-tap Done: the editor sheet's explicit Done bar button dismisses it in a single tap
     /// (a sheet has no back button to fall back on).
     func testEditorDoneDismissesSheet() throws {

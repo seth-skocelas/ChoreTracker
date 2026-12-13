@@ -10,12 +10,15 @@ import UIKit
 import CoreData
 
 /// Home screen: the chore list grouped into due-status sections, with a sort menu in the nav bar,
-/// a one-tap Done button (and swipe) on every row, a Manage Chores sheet, and an empty state.
+/// a one-tap Done button (and swipe) on every row, a Manage Chores sheet, a search field that
+/// filters the list live, and an empty state.
 ///
 /// The list is fetched and grouped on each reload instead of riding an
 /// `NSFetchedResultsController`: the section model is derived state (status plus sort mode), and
-/// the list is small, so a plain fetch keeps the grouping logic in one readable place.
-class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
+/// the list is small, so a plain fetch keeps the grouping logic in one readable place. Search
+/// narrows that same fetched list in memory — the notes live on events, not the type — so the
+/// grouping and sort logic stays in this one place and filtering composes with it for free.
+class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, UISearchBarDelegate {
 
     /// How the chores inside each section are ordered. Persisted, so the choice survives relaunch.
     enum SortMode: String, CaseIterable {
@@ -49,6 +52,43 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
         let chores: [ChoreType]
     }
     private var sections: [Section] = []
+
+    /// The search field's live text. Filtering matches chore names and the note preview (the most
+    /// recent event's notes) against the trimmed, lowercased query.
+    private var searchText = ""
+    /// How many active chore types the store holds. The empty state uses it to tell "no chores
+    /// yet" (the store holds none) apart from "nothing matches the search".
+    private var activeChoreCount = 0
+    /// The debounced VoiceOver announcement of the match count, so typing doesn't queue one per
+    /// keystroke.
+    private var matchAnnouncement: DispatchWorkItem?
+
+    /// Live search over chore names and note previews. It sits below the nav bar rather than in
+    /// it: the bar already carries the title and four actions, and §13 measured only ~30 pt of
+    /// title clearance on the narrowest supported screen — a fifth button would push the title
+    /// back into truncation. Persistent (not a pull-down) so the feature is discoverable and the
+    /// UI test can reach it without a gesture.
+    private lazy var searchBar: UISearchBar = {
+        let bar = UISearchBar()
+        bar.placeholder = "Search chores"
+        bar.accessibilityIdentifier = "choreSearchField"
+        // The focusable element XCUI/UI tests reach is the bar's text field, not the bar itself.
+        bar.searchTextField.accessibilityIdentifier = "choreSearchField"
+        bar.showsCancelButton = false
+        bar.delegate = self
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        return bar
+    }()
+
+    /// What the empty state's single action does: add chores (the store holds none) or clear the
+    /// search (nothing matched). Set by `updateEmptyState`, dispatched by `emptyStateTapped`.
+    private enum EmptyStateAction {
+        case addChores
+        case clearSearch
+    }
+    private var emptyStateAction: EmptyStateAction = .addChores
+    private var emptyStateLabel: UILabel?
+    private var emptyStateButton: UIButton?
 
     private let sortItem = UIBarButtonItem(image: UIImage(systemName: "arrow.up.arrow.down"),
                                            primaryAction: nil,
@@ -116,6 +156,22 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
             emptyStateView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
         ])
 
+        // The search field sits below the nav bar and the list starts beneath it. The storyboard
+        // pinned the table's top to the (deprecated) top layout guide; that constraint is replaced
+        // so the search field owns the space above the list. Added after the empty state so the
+        // field stays frontmost — and tappable — over it.
+        view.addSubview(searchBar)
+        for constraint in view.constraints
+        where constraint.firstItem === tableView && constraint.firstAttribute == .top {
+            view.removeConstraint(constraint)
+        }
+        NSLayoutConstraint.activate([
+            searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.sm),
+            searchBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: Theme.Spacing.md),
+            searchBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Theme.Spacing.md),
+            tableView.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: Theme.Spacing.sm),
+        ])
+
         guard let loadError = store.loadError else {
             seedIfNeeded()
             reloadSections()
@@ -159,8 +215,15 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
         guard store.isAvailable else { return }
         do {
             let allChores = try store.activeChoreTypes()
+            activeChoreCount = allChores.count
+            // Search narrows the fetched list before grouping, so a section whose rows are all
+            // filtered out collapses and the sort order is untouched; an empty query is the full
+            // list. Matching is in memory (the list is small, and the notes live on events, not
+            // the type), which keeps the grouping logic in this one place.
+            let query = normalizedQuery
+            let visibleChores = query.isEmpty ? allChores : allChores.filter { matches($0, query) }
             var grouped: [ChoreSection: [ChoreType]] = [:]
-            for chore in allChores {
+            for chore in visibleChores {
                 grouped[ChoreStatusCalculator.status(for: chore).section, default: []].append(chore)
             }
             sections = ChoreSection.allCases.compactMap { section in
@@ -172,6 +235,19 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
         }
         tableView.reloadData()
         updateEmptyState()
+    }
+
+    /// The trimmed, lowercased search query.
+    private var normalizedQuery: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// Whether a chore matches the query: its name, or the note preview the row shows (the most
+    /// recent event's notes).
+    private func matches(_ chore: ChoreType, _ query: String) -> Bool {
+        if (chore.name ?? "").lowercased().contains(query) { return true }
+        let notes = (try? store.mostRecentEvent(for: chore))?.notes ?? ""
+        return notes.lowercased().contains(query)
     }
 
     /// Orders the chores inside one section. Ties always fall back to the name, so the list never
@@ -362,12 +438,14 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
         label.textAlignment = .center
         label.adjustsFontForContentSizeCategory = true
         label.translatesAutoresizingMaskIntoConstraints = false
+        emptyStateLabel = label
 
         let button = UIButton(type: .system)
         button.setTitle("Add Chores", for: .normal)
         button.titleLabel?.font = .preferredFont(forTextStyle: .body)
-        button.addTarget(self, action: #selector(openManageChores), for: .touchUpInside)
+        button.addTarget(self, action: #selector(emptyStateTapped), for: .touchUpInside)
         button.translatesAutoresizingMaskIntoConstraints = false
+        emptyStateButton = button
 
         let stack = UIStackView(arrangedSubviews: [symbol, label, button])
         stack.axis = .vertical
@@ -385,7 +463,74 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
         return container
     }
 
+    /// The centered prompt shows only when nothing is left to list: a store that holds no chores
+    /// at all ("No chores yet" → add chores), or a search that matched nothing ("No chores match
+    /// …" → clear the search). A non-empty list hides it.
     private func updateEmptyState() {
-        emptyStateView.isHidden = !sections.isEmpty
+        guard sections.isEmpty else {
+            emptyStateView.isHidden = true
+            return
+        }
+        emptyStateView.isHidden = false
+        if activeChoreCount == 0 {
+            emptyStateLabel?.text = "No chores yet"
+            emptyStateButton?.setTitle("Add Chores", for: .normal)
+            emptyStateAction = .addChores
+        } else {
+            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            emptyStateLabel?.text = "No chores match \"\(query)\""
+            emptyStateButton?.setTitle("Clear Search", for: .normal)
+            emptyStateAction = .clearSearch
+        }
+    }
+
+    // MARK: - Search
+
+    /// The empty state's single action depends on why the list is empty: add chores (the store
+    /// holds none) or clear the search (nothing matched).
+    @objc private func emptyStateTapped() {
+        switch emptyStateAction {
+        case .addChores:
+            openManageChores()
+        case .clearSearch:
+            clearSearch()
+        }
+    }
+
+    /// Empties the search field and restores the full list.
+    private func clearSearch() {
+        guard !searchText.isEmpty else { return }
+        searchText = ""
+        searchBar.text = ""
+        reloadSections()
+    }
+
+    func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        self.searchText = searchText
+        // In-place filtering: the same table reloads with the narrowed sections, so typing never
+        // flashes a controller swap or a blank frame.
+        reloadSections()
+        scheduleMatchAnnouncement()
+    }
+
+    /// VoiceOver hears the match count once typing settles, not on every keystroke.
+    private func scheduleMatchAnnouncement() {
+        matchAnnouncement?.cancel()
+        let task = DispatchWorkItem { [weak self] in self?.announceMatchCount() }
+        matchAnnouncement = task
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: task)
+    }
+
+    private func announceMatchCount() {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        let count = sections.reduce(0) { $0 + $1.chores.count }
+        let message: String
+        switch count {
+        case 0: message = "No chores match \"\(query)\""
+        case 1: message = "1 chore matches \"\(query)\""
+        default: message = "\(count) chores match \"\(query)\""
+        }
+        UIAccessibility.post(notification: .announcement, argument: message)
     }
 }

@@ -28,6 +28,10 @@ APP="$DERIVED/Build/Products/${CONFIG}-iphonesimulator/ChoreTracker.app"
 export CHORE_APP_BUNDLE_ID="$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")"
 echo "app bundle id: $CHORE_APP_BUNDLE_ID"
 
+# A fresh container every run: the suite's baseline is a brand-new, seeded store. The reset test
+# empties the store mid-run and the no-re-seed flag keeps it empty, so an overwritten install
+# would leave the next run starting from an empty list (the seeded-cell assertions would fail).
+xcrun simctl uninstall booted "$CHORE_APP_BUNDLE_ID" >/dev/null 2>&1 || true
 xcrun simctl install booted "$APP"
 
 xcodebuild test-without-building \

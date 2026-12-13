@@ -197,7 +197,7 @@ import path.
   the home list shows the empty state; a UI test covers add → reset → empty; the CSV header
   matches the documented columns; both test scripts green.
 
-### Phase 8 — Findability: search and filter on the home list
+### Phase 8 — Findability: search and filter on the home list — **implemented, see §15**
 §2's last unbuilt idea. The empty state exists; a long list still has no way to narrow it.
 
 - A search field (nav-bar search controller vs. pull-down text field — decide against the current
@@ -726,3 +726,69 @@ would end it.)
   suite starts from the seeded baseline); logic suite **49/49** (0.025 s).
 - Constraint-conflict grep **0** after a fresh launch onto the emptied store — the empty-state
   constraints now solve live; log liveness confirmed (225 CoreSimulator lines in the window).
+
+## 15. Phase 8 — what changed (2026-12-12)
+
+**Scope (§3):** live search/filter on the home list — a search field that narrows the chore list by
+name and note-preview text as it types, composes with the section/sort model, and has a no-match
+state distinct from the never-seeded empty state.
+
+**Placement — a persistent field below the nav bar (`MainVC.swift`):** the spec left the choice open
+(nav-bar search controller vs. pull-down). Both were rejected against the current bar: §13 measured
+only ~30 pt of title clearance beside the four-action pill on the narrowest supported screen
+(iPhone 17e), so a fifth bar button — or a search controller sharing the bar — would push
+"MyChoreTracker" back into truncation at the accessibility sizes. A `UISearchBar` pinned below the
+bar (the table re-pinned beneath it) leaves the bar's title and pill untouched at every text size,
+keeps the feature discoverable rather than behind a pull-down gesture, and stays reachable by a UI
+test without a gesture. The storyboard's table-top constraint (pinned to the deprecated top layout
+guide) is replaced so the search field owns the space above the list.
+
+**Filtering is in memory, not an FRC predicate:** the plan's wording ("an `NSPredicate` on the
+existing `NSFetchedResultsController` fetch") is stale — `MainVC` has no fetched controller; the
+list is a plain fetch grouped into derived sections. So `reloadSections` narrows the fetched list
+before grouping: a chore matches when its name, or the note preview (the most recent event's
+`notes`), contains the trimmed, lowercased query. Filtering ahead of grouping means a section whose
+rows all filter out collapses for free, the sort order is untouched, and an empty query is exactly
+the full list — so section/sort behavior with no search is unchanged. The list is small and the
+notes live on events, not the type, so in-memory matching keeps the grouping logic in one place.
+Typing reloads the same table in place — no controller swap, no flash.
+
+**No-match state vs. empty state:** `updateEmptyState` now distinguishes the two by the store's
+active-chore count. A store that holds no chores at all keeps the Phase 2 prompt ("No chores yet" →
+"Add Chores"); a store with chores but a search that matched nothing shows "No chores match
+"…"" with a "Clear Search" action that empties the field and restores the list. The one button
+dispatches through `emptyStateTapped` on whichever case the empty state set.
+
+**VoiceOver:** the match count is announced once typing settles (a 0.6 s debounce cancels the prior
+announcement), so VoiceOver hears "N chores match "…"" instead of a message per keystroke, via the
+standard `UIAccessibility.post(_:argument:)` announcement path.
+
+**Suite hygiene (`Scripts/run-ui-tests.sh`):** the script overwrote the install, which preserves the
+app container — and the reset test empties the store mid-run under the no-re-seed flag, so a second
+consecutive run would have started from an empty list and failed the seeded-cell assertions. The
+script now uninstalls before installing, so every run starts from the fresh, seeded baseline.
+(Phase 7's green run only passed because the container had been uninstalled by hand beforehand.)
+
+**Tests:** `testFindChoresBySearch` (new UI test) covers the acceptance path — search the seeded
+"Vacuum", assert exactly one row remains and that it is Vacuum; a junk query shows the no-match
+state with the clear action; clearing restores the full list. It is named to run before
+`testResetAllDataShowsEmptyState` alphabetically (F < R), so the store still holds the seeded chores
+it searches for. One trap: the focusable element XCUI reaches is the bar's `searchTextField`, not
+the bar — the identifier must be set on `searchTextField` or the `searchFields["choreSearchField"]`
+query matches nothing.
+
+**Verification (accept per §3):**
+- Typing narrows the list without a reload flash — in-place `reloadData` over the same table; the
+  test asserts the one-row result live.
+- Section/sort behavior is unchanged with an empty query — an empty query returns the full list
+  through the same grouping/sort path; the pre-existing tests (which never search) still pass.
+- A UI test searches one seeded name and asserts exactly one row — `testFindChoresBySearch`
+  ("Vacuum" → 1 row).
+- VoiceOver announces the filtered count — debounced announcement posted; UI tests run without
+  VoiceOver, so speech itself is not captured by the suite (mechanism is the standard path).
+- Both test scripts green: UI suite **11/11** (302.7 s, iPhone 18 Pro, fresh install); logic suite
+  **49/49** (0.022 s).
+- Constraint-conflict grep **0** after the suite; log liveness confirmed (1023 CoreSimulator lines
+  in the window). The re-pinned table solves cleanly.
+- Narrowest-screen check (iPhone 17e, 390 pt): title untruncated beside the pill, search field below
+  the bar, list normal — no truncation, overlap, or clipping.
