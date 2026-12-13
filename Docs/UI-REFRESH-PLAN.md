@@ -792,3 +792,35 @@ query matches nothing.
   in the window). The re-pinned table solves cleanly.
 - Narrowest-screen check (iPhone 17e, 390 pt): title untruncated beside the pill, search field below
   the bar, list normal — no truncation, overlap, or clipping.
+
+## 16. Empty-store guard: guide to Manage Chores before logging an event (2026-12-12)
+
+**Why:** recording a chore event needs a chore type to record against. With an emptied store —
+after a reset, say — the home "+" and the Home Screen quick action opened the editor with an empty
+type picker: a dead end with no way forward. The user should be guided to Manage Chores, where
+chore types are added, instead. Scheduled before Phase 9 as a prerequisite.
+
+**The guard (`MainVC.swift`):** both home-screen entry points for a new, unscoped event go through
+`presentAddEventOrGuideToManage()`: the nav-bar "+" and the quick action (the scene delegate now
+routes through the home screen rather than presenting the editor itself). It checks
+`activeChoreCount` — the same value the empty state keys off — so the guard fires exactly when the
+home list shows "No chores yet". With no active chore types it shows a guidance alert ("No Chore
+Types Yet": recording a chore needs a chore type), whose "Manage Chores" action opens the Manage
+sheet; the sheet opens through `presentWhenReady` so the presentation never collides with the
+alert's dismissal. With chore types present the editor opens as before. The row long-press and the
+`SelectedChoreVC` add path are scoped to an existing chore and are deliberately not guarded — that
+chore type exists by definition.
+
+**Identifiers:** the nav-bar "+" carries `addEventButton` so the UI test can tap it unambiguously
+(the system "+" label is shared with the Manage sheet's add button).
+
+**Test:** `testRecordingNeedsAChoreTypeFirst` — with the seeded store the home "+" opens the editor
+(the guard stays out); after a reset it guides to Manage Chores instead of the dead-end editor, and
+the guidance's action opens the sheet. It resets inline, so it is self-contained, and sorts
+alphabetically after the quick-action test (which needs the seeded list) and before the reset test
+(which tolerates an emptied store). The quick-action test also proves the guard does not misfire on
+a cold launch: `activeChoreCount` is current by the time the deferred quick-action block runs,
+because `viewDidLoad` seeds and reloads first.
+
+**Verification:** UI suite **12/12** (321.7 s, iPhone 18 Pro, fresh install); logic suite **49/49**
+(0.033 s). Constraint-conflict grep **0** (527 CoreSimulator lines of liveness in the window).

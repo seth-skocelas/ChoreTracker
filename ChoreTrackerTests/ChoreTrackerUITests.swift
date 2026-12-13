@@ -436,6 +436,53 @@ final class ChoreTrackerUITests: XCTestCase {
                              "clearing the search did not restore the full list")
     }
 
+    /// The empty-store guard: recording a chore event needs a chore type to log against, so with
+    /// no chore types the home "+" guides to Manage Chores instead of opening a dead-end editor.
+    /// Resets the store first, so it runs after the tests that need the seeded list (alphabetically
+    /// after QuickAction) and leaves the store empty for the tests that follow — Reset, the
+    /// migration check, and the summary screen all tolerate an emptied store.
+    func testRecordingNeedsAChoreTypeFirst() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["MyChoreTracker"].waitForExistence(timeout: 15), "home screen never appeared")
+
+        // With the seeded store, the home "+" opens the editor as before (the guard stays out).
+        app.buttons["addEventButton"].tap()
+        XCTAssertTrue(app.navigationBars["Add/Edit Chore"].waitForExistence(timeout: 5),
+                      "home + did not open the editor with chore types present")
+        app.navigationBars["Add/Edit Chore"].buttons["Done"].tap()
+        XCTAssertTrue(waitUntilHittable(app.buttons["addEventButton"]), "editor did not dismiss")
+
+        // Empty the store so the guard has nothing to log against.
+        app.buttons["Manage"].tap()
+        XCTAssertTrue(app.navigationBars["Manage Chores"].waitForExistence(timeout: 5), "manage sheet never appeared")
+        let manageTable = app.tables["manageChoresTable"]
+        let resetQuery = app.cells.matching(NSPredicate(format: "identifier == 'resetAllDataRow'"))
+        let resetRow = try XCTUnwrap(hittableMatch(in: manageTable, query: resetQuery),
+                                     "reset row never became tappable")
+        resetRow.tap()
+        tapButton(onAlert: app, "Reset")
+        XCTAssertTrue(app.staticTexts["No chores yet"].waitForExistence(timeout: 10),
+                      "home did not land on the empty state after reset")
+
+        // Now the home "+" guides to Manage Chores instead of the dead-end editor.
+        app.buttons["addEventButton"].tap()
+        let guidance = app.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS 'needs a chore type'"))
+            .firstMatch
+        XCTAssertTrue(guidance.waitForExistence(timeout: 5), "empty-store guard never showed guidance")
+        XCTAssertFalse(app.navigationBars["Add/Edit Chore"].exists,
+                       "the dead-end editor opened despite there being no chore types")
+
+        // The guidance offers the way forward: Manage Chores, where chore types are added.
+        tapButton(onAlert: app, "Manage Chores")
+        XCTAssertTrue(app.navigationBars["Manage Chores"].waitForExistence(timeout: 5),
+                      "the guidance did not open Manage Chores")
+    }
+
     /// One-tap Done: the editor sheet's explicit Done bar button dismisses it in a single tap
     /// (a sheet has no back button to fall back on).
     func testEditorDoneDismissesSheet() throws {

@@ -118,6 +118,9 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, UISe
         let addItem = UIBarButtonItem(barButtonSystemItem: .add,
                                       target: self,
                                       action: #selector(openAddEditor))
+        // The UI test taps this by identifier: the system "+" label is shared with the Manage
+        // sheet's add button, so a label-only query is ambiguous.
+        addItem.accessibilityIdentifier = "addEventButton"
         let summaryItem = UIBarButtonItem(title: nil,
                                           image: UIImage(systemName: "chart.bar"),
                                           target: self,
@@ -376,7 +379,57 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource, UISe
     /// The nav-bar "+" logs an event for any chore, so the editor's picker keeps every type.
     /// (A long press on a row opens the same sheet pre-scoped to that chore.)
     @objc private func openAddEditor() {
+        presentAddEventOrGuideToManage()
+    }
+
+    /// Entry point for the home screen's "log a chore event" actions: the nav-bar "+" and the
+    /// Home Screen quick action (the scene delegate routes through here). Recording an event
+    /// needs a chore type to record against, so with no active chore types the editor's picker
+    /// would be empty — a dead end. Guide to Manage Chores instead, which is where chore types
+    /// are added. `activeChoreCount` is the same value the empty state keys off, so the guard
+    /// fires exactly when the home list shows "No chores yet".
+    func presentAddEventOrGuideToManage() {
+        guard activeChoreCount > 0 else {
+            guideToAddChoreType()
+            return
+        }
         presentChoreEditor(onChanges: { [weak self] in self?.reloadSections() })
+    }
+
+    /// Explains that an event needs a chore type, and offers the Manage sheet — where chore
+    /// types are added — as the way forward. The sheet opens only once the alert's dismissal has
+    /// settled, so a presentation never collides with the dismissal animation.
+    private func guideToAddChoreType() {
+        let alert = UIAlertController(
+            title: "No Chore Types Yet",
+            message: "Recording a chore needs a chore type to log against. Add one in Manage Chores first.",
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Manage Chores", style: .default) { [weak self] _ in
+            self?.presentWhenReady { [weak self] in self?.openManageChores() }
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    /// Runs `action` once nothing is being presented any more, polling briefly while a dismissal
+    /// animation (the guidance alert's, typically) is still in flight. Mirrors the manage sheet's
+    /// helper of the same name.
+    private var presentRetryCount = 0
+
+    private func presentWhenReady(action: @escaping () -> Void) {
+        guard presentedViewController == nil else {
+            guard presentRetryCount < 20 else {
+                presentRetryCount = 0
+                return
+            }
+            presentRetryCount += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                self?.presentWhenReady(action: action)
+            }
+            return
+        }
+        presentRetryCount = 0
+        action()
     }
 
     // MARK: - Sort menu

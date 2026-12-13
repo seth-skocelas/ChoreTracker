@@ -106,13 +106,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Presentation needs the source controller's view in the window hierarchy, which
         // `makeKeyAndVisible()` completes on the next run loop pass.
         DispatchQueue.main.async {
-            // The editor is a sheet now rather than the old "aeChore" push segue. The home list
-            // underneath refreshes when the sheet saves; a sheet does not re-trigger the
+            // The editor is a sheet now rather than the old "aeChore" push segue. Route through
+            // the home screen so the empty-store guard applies here too: with no chore types the
+            // quick action guides to Manage Chores instead of opening a dead-end form. The home
+            // list underneath refreshes when the sheet saves; a sheet does not re-trigger the
             // presenter's appearance callbacks on its own.
-            let home = navigationController.topViewController as? MainVC
-            navigationController.presentChoreEditor(onChanges: { [weak home] in
-                home?.reloadSections()
-            })
+            if let home = navigationController.topViewController as? MainVC {
+                home.presentAddEventOrGuideToManage()
+            } else {
+                navigationController.presentChoreEditor()
+            }
         }
 
         return true
