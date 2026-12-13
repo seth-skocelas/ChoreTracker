@@ -824,3 +824,49 @@ because `viewDidLoad` seeds and reloads first.
 
 **Verification:** UI suite **12/12** (321.7 s, iPhone 18 Pro, fresh install); logic suite **49/49**
 (0.033 s). Constraint-conflict grep **0** (527 CoreSimulator lines of liveness in the window).
+
+## 17. UI suite runtime: profiling the quick-action test, accepted as-is (2026-12-12)
+
+**Question:** the UI suite had grown to ~5.4 min. Could the wait/poll constants in the tests be
+trimmed to speed it up? Measured before deciding — the answer is no, and this section records why
+so the question is not re-litigated.
+
+**The data (12-test suite, 321.7 s):** `testQuickActionOpensAddScreen` alone is **127.7 s — 40% of
+the suite**. The next slowest: Manage 32.4 s, Reset 31.0 s, LaunchAndAdd 29.0 s, the empty-store
+guard 23.3 s; the remaining seven are 6.9–15.5 s. The logic suite is 49 tests in 0.03 s.
+
+**Why trimming the constants cannot help:** every `waitForExistence(timeout:)` in the suite is an
+early-exit ceiling — it returns the moment the element appears (~1 s in practice), so lowering a
+timeout changes nothing on a passing run; it only makes a broken run fail sooner, and invites false
+failures on a slow machine. The `usleep` values are poll intervals inside loops that exit on
+success, and the per-iteration cost is the XCUI query round-trip, not the sleep. The only
+always-paid delays are the 1.2 s keyboard-settle in `testEditorKeepsTypingLineVisible` and the
+0.6 s alert-dismissal beat in the reset test — both exist to avoid tap/layout races.
+
+**Profiling the quick-action test:** a throwaway instrumented harness (a timestamp at every stage,
+run standalone via `-only-testing`) shows where the time goes:
+
+| Stage | Cost |
+| --- | --- |
+| `terminate()` + wait for notRunning | ~0.01 s |
+| Icon poll (exists + hittable on iteration 0) | ~1.25 s |
+| `icon.press(forDuration: 1.5)` | **~61.8 s** |
+| Quick-action menu button found | ~1.1 s |
+| `buttonItem.tap()` | **~61.1 s** |
+| Editor nav bar (suite context, by subtraction) | ~2.4 s |
+
+XCTest's own log explains the two 60-second gestures: each blocks on **"Wait for
+com.apple.springboard to idle"** plus accessibility-hierarchy resolution, which times out at ~60 s
+because the hierarchy cannot be fetched (`kAXErrorServerNotFound` for the remote process). The same
+window carries the runtime's warning that `UIAccessibilityLoaderWebShared` is implemented in both
+the WebCore and WebKit accessibility bundles — "may cause spurious casting failures" — an iOS 27.2
+simulator-runtime defect. The cost is inside XCUI's SpringBoard interaction; test code cannot
+shorten it. (Caveat: in the standalone profiling run the editor never appeared inside its 20 s
+window — a cold, freshly-installed app launches slower than the warmed-up app the suite runs
+against. The suite context is consistent: 127.2 s / 127.7 s across runs.)
+
+**Decision: accept as-is** (2026-12-12). The test is the only coverage of the Home Screen
+quick-action path, and the slowness is a simulator/XCUI artifact, not app or test-logic cost. No
+constants were changed; chasing the runtime defect was judged out of scope for app code. Day-to-day
+development uses `-only-testing` for targeted runs; the full suite is the occasional verification
+gate (~5.4 min), not a per-change one.
