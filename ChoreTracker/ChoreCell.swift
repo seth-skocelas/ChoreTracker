@@ -14,7 +14,9 @@ import UIKit
 /// Built in code with semantic colors and Dynamic Type so the row is readable in light and dark
 /// mode and at accessibility sizes. Everything stacks vertically — the name owns the top line, the
 /// chip and elapsed time share the line below — so the row grows with its content instead of
-/// squeezing two labels onto one line. The table uses `UITableView.automaticDimension`.
+/// squeezing two labels onto one line. From the accessibility sizes on, the chore name wraps,
+/// and the chip and elapsed time stack too (the rule `SelectedChoreCell` uses), wrapping rather
+/// than truncating. The table uses `UITableView.automaticDimension`.
 class ChoreCell: UITableViewCell {
 
     private let nameLabel = UILabel()
@@ -33,6 +35,7 @@ class ChoreCell: UITableViewCell {
     /// still comes from the content.
     private var noteBottom: NSLayoutConstraint!
     private var metaBottom: NSLayoutConstraint!
+    private var contentSizeRegistration: UITraitChangeRegistration?
 
     override func awakeFromNib() {
         super.awakeFromNib()
@@ -119,12 +122,30 @@ class ChoreCell: UITableViewCell {
         noteBottom.priority = .defaultLow
         metaBottom = metaStack.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
         metaBottom.priority = .defaultLow
+
+        applyContentSizeLayout()
+
+        contentSizeRegistration = registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (cell: ChoreCell, _) in
+            cell.applyContentSizeLayout()
+        }
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         // The capsule tracks the chip's height, whatever Dynamic Type size is active.
         chipContainer.layer.cornerRadius = chipContainer.bounds.height / 2
+    }
+
+    /// The accessibility-size layout the other rows use: from the accessibility sizes on the
+    /// chore name wraps instead of truncating, and the chip and elapsed time — which share one
+    /// line at regular sizes, the elapsed time yielding when squeezed — stack, with the elapsed
+    /// time wrapping rather than truncating.
+    private func applyContentSizeLayout() {
+        let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        nameLabel.numberOfLines = stacked ? 0 : 1
+        metaStack.axis = stacked ? .vertical : .horizontal
+        metaStack.alignment = stacked ? .leading : .center
+        elapsedLabel.numberOfLines = stacked ? 0 : 1
     }
 
     func configureCell(choreType: ChoreType,

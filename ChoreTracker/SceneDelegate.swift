@@ -33,6 +33,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // `--debug-appearance=` / `--debug-content-size=` let a verification run reach any
         // appearance or text size without tapping.
         DebugLaunchOptions.apply(to: window)
+        QuickAction.auditShortcutTypesInInfoPlist()
         #endif
 
         // A Home Screen quick action that launched the app now arrives here instead of
@@ -119,5 +120,30 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 enum QuickAction {
+    /// The type of the Home Screen quick action. `Info.plist` declares the same literal in
+    /// `UIApplicationShortcutItems`; the two must agree — if they drift, the quick action
+    /// launches the app and nothing happens — so the Debug audit below compares them at
+    /// every launch.
     static let addChoreEventType = "com.SJS.ChoreTracker.addChoreEvent"
+
+    #if DEBUG
+    /// Fails loudly in Debug when `Info.plist`'s shortcut types drift from this constant: a
+    /// declared type with no handler means the quick action would do nothing, and a handler
+    /// with no declaration means the quick action would never appear.
+    static func auditShortcutTypesInInfoPlist() {
+        guard let items = Bundle.main.object(forInfoDictionaryKey: "UIApplicationShortcutItems")
+            as? [[String: Any]] else {
+            assertionFailure("Info.plist declares no UIApplicationShortcutItems")
+            return
+        }
+        let declared = Set(items.compactMap { $0["UIApplicationShortcutItemType"] as? String })
+        let known: Set<String> = [addChoreEventType]
+        for type in declared.subtracting(known) {
+            assertionFailure("Info.plist shortcut type \"\(type)\" has no QuickAction handler — the quick action would do nothing")
+        }
+        for type in known.subtracting(declared) {
+            assertionFailure("QuickAction type \"\(type)\" is not declared in Info.plist — the quick action would never appear")
+        }
+    }
+    #endif
 }

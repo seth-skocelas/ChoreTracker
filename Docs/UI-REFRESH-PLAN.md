@@ -167,7 +167,7 @@ Smallest change that fixes "unusable".
 - **Accept:** `xcodebuild build` + `./Scripts/run-ui-tests.sh` green on simulator; export → wipe →
   import restores the same counts.
 
-### Phase 6 — Edge polish: accessibility-size wrapping + identifier audit
+### Phase 6 — Edge polish: accessibility-size wrapping + identifier audit — **implemented, see §12**
 The loose ends §9 recorded plus the §1 watch item. Small; no new surface area.
 
 - Wrap rather than ellipsize single-line text at AX sizes: the home row's meta line (chip +
@@ -587,3 +587,43 @@ large-title masthead (bigger visual change, costs vertical space), shrinking the
 - The pre-27.2 fallback (centered title) is reasoned, not measured — only the iOS 27.2 runtime
   is installed. Centered with no leading items, the title has ~116 pt of space at 375 pt against
   the 101 pt it needs.
+
+## 12. Phase 6 — what changed (2026-12-12)
+
+**Scope (§3):** wrap rather than ellipsize the home row's meta line and the Manage sheet's row
+titles at AX sizes, following `ChoreCell`'s existing `isAccessibilityCategory` toggle rather than
+inventing a second mechanism; make the quick-action identifier coupling explicit.
+
+**`ChoreCell.swift`:** new `applyContentSizeLayout()` — from the accessibility sizes on, the row
+name wraps (`numberOfLines = 0`), the chip-and-elapsed meta stack switches from horizontal to
+vertical, and the elapsed time wraps too; regular sizes keep the single-line layout. A
+`contentSizeRegistration` (`registerForTraitChanges([UITraitPreferredContentSizeCategory.self])`)
+re-runs it when the size changes — the same idiom `SelectedChoreCell` and `SummaryChoreCell`
+already use. The existing `.defaultLow` meta bottom pins let the wrapped pair grow the row under
+`automaticDimension` without fighting it.
+
+**`ManageChoresVC.swift`:** in `configure`, the row configuration's `textProperties` and
+`secondaryTextProperties` get `numberOfLines = 0` at accessibility sizes (single-line at regular
+sizes), and a `registerForTraitChanges` reloads the table so an in-sheet size change reflows
+live. Long chore names and the backup rows' subtitles now wrap instead of ellipsizing.
+
+**`SceneDelegate.swift`:** the quick-action type literal (`QuickAction.addChoreEventType`) gains a
+DEBUG-only audit — `auditShortcutTypesInInfoPlist()`, run at scene connect, asserts the constant
+and `Info.plist`'s `UIApplicationShortcutItems` agree in both directions (a declared type with no
+handler would do nothing; a handler with no declaration would never appear). A bundle-id change
+that desyncs them now fails loudly in Debug; `testQuickActionOpensAddScreen` stays the release
+guard.
+
+**Verification (accept per §3):**
+- Throwaway screenshot harness (reverted after the run; copy kept in the scratch dir) captured
+  home + Manage at ax-xxxl in light and dark: the 39-character chore name wraps to three lines,
+  the "Due in 12d" chip and elapsed line are fully visible, and no meta or row title ellipsizes
+  in either appearance. Backup-row titles keep their label-internal "…" on one line; the Export
+  subtitle wraps to three lines. The only ellipsis left in the captures was the nav title —
+  fixed in §13.
+- UI suite **9/9 green** light (256.2 s) and **9/9 green** dark (255.2 s); the quick-action test
+  green in both runs (127.8 s / 127.7 s).
+- Logic suite **39/39 green** in 0.022 s, EXIT:0.
+- Constraint-conflict grep = **0** after fresh normal and ax-xxxl launches (bare predicate over
+  `log show --last 30s --style compact`; log liveness confirmed — 117 CoreSimulator lines in the
+  same window).

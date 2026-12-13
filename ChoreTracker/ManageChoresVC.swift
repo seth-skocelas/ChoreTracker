@@ -66,6 +66,11 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         // list's rows, which reload underneath the sheet while it is open.
         tableView.accessibilityIdentifier = "manageChoresTable"
 
+        // Row text reflows when the Dynamic Type size changes while the sheet is open.
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (vc: ManageChoresVC, _) in
+            vc.tableView.reloadData()
+        }
+
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done,
                                                            target: self,
                                                            action: #selector(dismissSheet))
@@ -137,6 +142,12 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
                 cell.accessibilityIdentifier = Self.importRowIdentifier
             }
             config.secondaryTextProperties.color = .secondaryLabel
+        }
+        // At accessibility sizes the row titles and their subtitles wrap instead of
+        // truncating (the rule the custom rows use); at regular sizes they stay single-line.
+        if traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+            config.textProperties.numberOfLines = 0
+            config.secondaryTextProperties.numberOfLines = 0
         }
         cell.contentConfiguration = config
         return cell
