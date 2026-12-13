@@ -233,6 +233,9 @@ extension ChoreStore {
             // The imported types carry their own manual order, so the first-launch
             // backfill must not re-sort them alphabetically afterwards.
             UserDefaults.standard.set(true, forKey: Self.sortIndexAssignedKey)
+            // An import is deliberate data: the store is not brand-new, so first-launch
+            // seeding must not answer it — even an empty backup — with the default list.
+            UserDefaults.standard.set(true, forKey: Self.dataInitializedKey)
 
             return (restoredTypes.count, file.choreEvents.count)
         } catch {

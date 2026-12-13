@@ -189,6 +189,17 @@ final class ChoreStore {
         try fetch(ChoreType.fetchRequest()).isEmpty == false
     }
 
+    /// Whether the store has deliberately held data at least once — seeded, imported, or
+    /// reset. First-launch seeding answers an empty store with the default list only until
+    /// this is set: after a reset (or an import) an empty store is the user's choice, not a
+    /// brand-new install.
+    static let dataInitializedKey = "ChoreStore.dataInitialized"
+
+    /// Whether first-launch seeding has already run for this store.
+    var isDataInitialized: Bool {
+        UserDefaults.standard.bool(forKey: Self.dataInitializedKey)
+    }
+
     /// The starting chore list for a brand-new store: the classic defaults with sensible
     /// intervals. "Misc." deliberately ships without a schedule — it is the log-only catch-all.
     static let defaultChoreSeeds: [(name: String, intervalDays: Int32)] = [
@@ -206,6 +217,34 @@ final class ChoreStore {
         try save()
         // A fresh store seeds its own order, so the upgrade backfill below has nothing to do.
         UserDefaults.standard.set(true, forKey: Self.sortIndexAssignedKey)
+        // The seed list is for a brand-new store only: mark the store as deliberately holding
+        // data, so an emptied store later (a reset) is not answered with the defaults again.
+        UserDefaults.standard.set(true, forKey: Self.dataInitializedKey)
+    }
+
+    // MARK: - Reset
+
+    /// Empties the store: every logged event — including the type-less legacy entries — and
+    /// every chore type, in one save. Sets the data-initialized flag so the first-launch
+    /// seeding does not answer the now-empty store with the default list on the next launch:
+    /// the seed list is for a brand-new store only.
+    ///
+    /// Deliberately offers no undo: the confirmation says up front that the reset cannot be
+    /// undone, and the event-level snapshot machinery is per-event, not store-wide.
+    func resetAllData() throws {
+        do {
+            for event in try fetch(ChoreEvent.fetchRequest()) {
+                viewContext.delete(event)
+            }
+            for choreType in try fetch(ChoreType.fetchRequest()) {
+                viewContext.delete(choreType)
+            }
+            try save()
+            UserDefaults.standard.set(true, forKey: Self.dataInitializedKey)
+        } catch {
+            viewContext.rollback()
+            throw error
+        }
     }
 
     // MARK: - Phase 2: the chore list itself is user data

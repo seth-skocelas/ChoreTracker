@@ -182,7 +182,7 @@ The loose ends §9 recorded plus the §1 watch item. Small; no new surface area.
   the marker-watcher screenshot harness); the quick-action test stays green; the constraint log
   is still 0.
 
-### Phase 7 — Data-safety completion: CSV companion + reset all data
+### Phase 7 — Data-safety completion: CSV companion + reset all data — **implemented, see §14**
 Finishes §2's "safety for local-only data" list. The Phase 5 JSON backup remains the only
 import path.
 
@@ -666,3 +666,63 @@ size.
 - Noted while checking siblings (out of this fix's scope, candidates for a future polish pass):
   at ax-xxxl SelectedChoreVC's summary header lines and the editor's "Date Completed" label
   clip at the screen edge instead of wrapping — content labels on screens Phase 6 didn't cover.
+
+## 14. Phase 7 — what changed (2026-12-12)
+
+**Scope (§3):** the CSV companion export beside the JSON backup — both files shared from the same
+Manage-sheet section — plus a destructive "Reset all data…" that names both sides' counts, says
+up front it cannot be undone, wipes through `ChoreStore`, and lands on the Phase 2 empty state.
+No re-seed afterwards: the seed list is first-launch only.
+
+**`ChoreCSV.swift` (new):** `ChoreCSV` renders the store as two documents —
+`ChoreTracker-Types-<date>.csv` (`Name,Interval Days,Archived`) and
+`ChoreTracker-Events-<date>.csv` (`Date,Chore,Notes`) — ISO 8601 local-time dates, RFC 4180
+quoting, one trailing newline per document. `ChoreStore.exportCSVFiles()` writes both into the
+temporary directory ordered by the same comparators as the JSON backup (`ChoreBackup.typeOrder` /
+`eventOrder`), so the two formats describe the store identically. The CSV is deliberately lossy
+and not a restore path — the JSON file stays the restore path.
+
+**`ManageChoresVC.swift`:** the Backup section grows to three rows — JSON export, CSV export (new
+`exportCSVRow`), import — and `exportCSV()` shares both CSV URLs through one share sheet. A new
+always-last "Data" section holds one red destructive row (`resetAllDataRow`): "Reset all data…"
+confirms with both sides' counts ("Deletes 12 events and 8 chore types. This can't be undone."),
+destructive "Reset" beside "Cancel"; confirming wipes via `ChoreStore.resetAllData()`, notifies
+home through `onChanges`, and closes the sheet through `presentWhenReady` once the alert's
+dismissal settles, so the user lands on the empty state. `isActionSection` keeps both action
+sections free of delete controls.
+
+**No-re-seed (`ChoreStore.swift`, `ChoreBackup.swift`, `MainVC.swift`):** seeding was
+emptiness-based, so a bare wipe would have been re-seeded on the next launch. The new
+`ChoreStore.dataInitializedKey` flag — set by seeding, by import (even an empty backup), and by
+reset — gates `seedIfNeeded`: an empty store is seeded only as a first launch, never as the
+aftermath of a deliberate choice. `resetAllData()` deletes every event (including the type-less
+legacy entries) and every chore type in one save, rolling back on failure; no undo by design,
+matching the import confirmation's "This can't be undone."
+
+**Latent empty-state bug the acceptance test caught (`MainVC.swift`):** the Phase 2 empty state
+had never actually rendered — the suite only ever ran against a seeded store, and the reset test
+was the first to empty one. `makeEmptyStateView`'s container never set
+`translatesAutoresizingMaskIntoConstraints = false` (every subview it builds does), so its zero frame stayed
+locked and the safe-area pins could not size it: `updateEmptyState` flipped `isHidden` on a 0×0
+view. One line fixes it; the empty state now renders centered in both appearances (verified by
+probe — frame `(0, 116, 402, 724)` — and by light/dark captures).
+
+**Tests:** `ChoreCSVTests.swift` (new, 10 tests) pins the headers to the documented columns,
+escaping, date format, nil handling, and document shape. `testResetAllDataShowsEmptyState` (new
+UI test) covers the acceptance path: add → the confirmation names counts and says it cannot be
+undone → cancel keeps everything → confirm → empty state → relaunch does not re-seed. (Its
+warning predicate matches `'be undone'` — an apostrophe inside an NSPredicate quoted literal
+would end it.)
+
+**Verification (accept per §3):**
+- Reset requires the confirmation and says up front it cannot be undone — the test asserts both
+  the counts and the wording; cancel was proven to keep the data.
+- After reset the home list shows the empty state — asserted by the test, and captured in light
+  and dark (icon, "No chores yet", "Add Chores" all legible).
+- A UI test covers add → reset → empty — `testResetAllDataShowsEmptyState`, including the
+  no-re-seed relaunch check.
+- The CSV header matches the documented columns — pinned by the logic tests.
+- Both test scripts green: UI suite **10/10** (289.3 s, iPhone 18 Pro, on a fresh install so the
+  suite starts from the seeded baseline); logic suite **49/49** (0.025 s).
+- Constraint-conflict grep **0** after a fresh launch onto the emptied store — the empty-state
+  constraints now solve live; log liveness confirmed (225 CoreSimulator lines in the window).

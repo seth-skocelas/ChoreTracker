@@ -11,8 +11,10 @@ import CoreData
 
 /// The "Manage Chores" sheet: the chore list as user data — add, rename, schedule, archive,
 /// delete, and reorder chore types — plus the Backup section: export the whole store to a
-/// JSON file through the share sheet, or import one back (replacing all data, after a
-/// confirmation that names both sides' counts). Presented as a page sheet from the home screen.
+/// JSON file (or its CSV companion) through the share sheet, or import a JSON backup back
+/// (replacing all data, after a confirmation that names both sides' counts). The Data
+/// section's reset erases everything, after its own counting confirmation. Presented as a
+/// page sheet from the home screen.
 ///
 /// Tapping a chore row opens an action sheet; "Edit" switches the list into reorder-and-delete
 /// mode; archived types collect in their own section.
@@ -30,22 +32,28 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
 
     private let cellIdentifier = "ManageCell"
 
-    /// The backup section's two rows. Identifiers so a UI test can find them without
+    /// The backup section's action rows. Identifiers so a UI test can find them without
     /// depending on the copy.
     static let exportRowIdentifier = "exportBackupRow"
+    static let exportCSVRowIdentifier = "exportCSVRow"
     static let importRowIdentifier = "importBackupRow"
+    /// The Data section's single row.
+    static let resetRowIdentifier = "resetAllDataRow"
 
-    /// Which block of rows one section shows. The backup section is always last.
+    /// Which block of rows one section shows. The backup section is always second-to-last;
+    /// the reset section is always last.
     private enum SectionKind {
         case chores
         case archived
         case backup
+        case reset
     }
 
     private var sectionKinds: [SectionKind] {
         var kinds: [SectionKind] = [.chores]
         if !archivedChores.isEmpty { kinds.append(.archived) }
         kinds.append(.backup)
+        kinds.append(.reset)
         return kinds
     }
 
@@ -105,6 +113,7 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         case .chores: return "Chores"
         case .archived: return "Archived"
         case .backup: return "Backup"
+        case .reset: return "Data"
         }
     }
 
@@ -112,7 +121,8 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         switch sectionKinds[section] {
         case .chores: return activeChores.count
         case .archived: return archivedChores.count
-        case .backup: return 2
+        case .backup: return 3
+        case .reset: return 1
         }
     }
 
@@ -132,16 +142,28 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
             // the accessibility tree, so a text query cannot single a row out; the cell can.
             cell.accessibilityIdentifier = "manageChoreCell-\(name)"
         case .backup:
-            if indexPath.row == 0 {
+            switch indexPath.row {
+            case 0:
                 config.text = "Export Backup…"
                 config.secondaryText = "Save a JSON copy of every chore and entry"
                 cell.accessibilityIdentifier = Self.exportRowIdentifier
-            } else {
+            case 1:
+                config.text = "Export CSV…"
+                config.secondaryText = "Save a CSV copy of every chore and entry"
+                cell.accessibilityIdentifier = Self.exportCSVRowIdentifier
+            default:
                 config.text = "Import Backup…"
                 config.secondaryText = "Replace all data with a backup file"
                 cell.accessibilityIdentifier = Self.importRowIdentifier
             }
             config.secondaryTextProperties.color = .secondaryLabel
+        case .reset:
+            config.text = "Reset all data…"
+            config.secondaryText = "Delete every chore and logged entry"
+            // Destructive actions read red in every appearance — the confirmation still
+            // guards the tap; the color only warns before it.
+            config.textProperties.color = .systemRed
+            cell.accessibilityIdentifier = Self.resetRowIdentifier
         }
         // At accessibility sizes the row titles and their subtitles wrap instead of
         // truncating (the rule the custom rows use); at regular sizes they stay single-line.
@@ -187,14 +209,20 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
     }
 
     override func tableView(_ tableView: UITableView, editingStyleForRowAt indexPath: IndexPath) -> UITableViewCell.EditingStyle {
-        // Backup rows are actions, not data: they never carry a delete control.
-        sectionKinds[indexPath.section] == .backup ? .none : .delete
+        // Action rows are not data: they never carry a delete control.
+        isActionSection(indexPath.section) ? .none : .delete
     }
 
     override func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle,
                             forRowAt indexPath: IndexPath) {
-        guard editingStyle == .delete, sectionKinds[indexPath.section] != .backup else { return }
+        guard editingStyle == .delete, !isActionSection(indexPath.section) else { return }
         confirmDelete(chore(at: indexPath))
+    }
+
+    /// Whether a section holds action rows (backup, reset) rather than chore data.
+    private func isActionSection(_ section: Int) -> Bool {
+        let kind = sectionKinds[section]
+        return kind == .backup || kind == .reset
     }
 
     // MARK: - Row actions
@@ -203,15 +231,18 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         tableView.deselectRow(at: indexPath, animated: true)
         guard !tableView.isEditing else { return }
 
-        if sectionKinds[indexPath.section] == .backup {
-            if indexPath.row == 0 {
-                exportBackup()
-            } else {
-                importBackup()
+        switch sectionKinds[indexPath.section] {
+        case .backup:
+            switch indexPath.row {
+            case 0: exportBackup()
+            case 1: exportCSV()
+            default: importBackup()
             }
-            return
+        case .reset:
+            confirmReset()
+        case .chores, .archived:
+            presentRowActions(for: chore(at: indexPath))
         }
-        presentRowActions(for: chore(at: indexPath))
     }
 
     private func presentRowActions(for chore: ChoreType) {
@@ -359,6 +390,26 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         }
     }
 
+    /// Writes the whole store to two CSV documents and hands them to the share sheet
+    /// together — the human-readable companion to the JSON backup, deliberately not a
+    /// restore path.
+    private func exportCSV() {
+        do {
+            let urls = try store.exportCSVFiles()
+            let activity = UIActivityViewController(activityItems: urls, applicationActivities: nil)
+            if let popover = activity.popoverPresentationController {
+                popover.sourceView = tableView
+                popover.sourceRect = CGRect(x: tableView.bounds.midX,
+                                            y: tableView.bounds.midY,
+                                            width: 0, height: 0)
+                popover.permittedArrowDirections = []
+            }
+            present(activity, animated: true)
+        } catch {
+            presentStoreError(error, title: "Couldn't export the CSV files")
+        }
+    }
+
     /// Opens the document picker for backup files. `asCopy` moves the picked file into
     /// the app's own temporary directory, so reading it needs no security-scoped access.
     private func importBackup() {
@@ -415,6 +466,37 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
             presentAfterDismissal(alert)
         } catch {
             presentStoreError(error, title: "Couldn't import this backup")
+        }
+    }
+
+    // MARK: - Reset
+
+    /// Erasing everything is destructive, so — like the import confirmation — it names both
+    /// sides' counts before anything is deleted, and says up front that it cannot be undone.
+    private func confirmReset() {
+        let eventCount = (try? store.fetch(ChoreEvent.fetchRequest()))?.count ?? 0
+        let typeCount = activeChores.count + archivedChores.count
+        let alert = UIAlertController(
+            title: "Reset all data?",
+            message: "Deletes \(eventCount) \(eventCount == 1 ? "event" : "events") and \(typeCount) \(typeCount == 1 ? "chore type" : "chore types"). This can't be undone.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Reset", style: .destructive) { [weak self] _ in
+            self?.performReset()
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        presentAfterDismissal(alert)
+    }
+
+    private func performReset() {
+        do {
+            try store.resetAllData()
+            onChanges?()
+            // The confirmation alert's dismissal is still in flight; close the sheet once
+            // it has settled, so the home screen's empty state is what the user lands on.
+            presentWhenReady { [weak self] in self?.dismissSheet() }
+        } catch {
+            presentStoreError(error, title: "Couldn't reset your data")
         }
     }
 

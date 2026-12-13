@@ -271,11 +271,13 @@ final class ChoreTrackerUITests: XCTestCase {
         app.buttons["Manage"].tap()
         XCTAssertTrue(app.navigationBars["Manage Chores"].waitForExistence(timeout: 5), "manage sheet never appeared")
 
-        // The Backup section is always last, with exactly its two action rows. Found by
-        // accessibility identifier so the test does not depend on the copy.
+        // The Backup section's action rows are found by accessibility identifier so the
+        // test does not depend on the copy.
         let exportRow = app.cells["exportBackupRow"]
+        let exportCSVRow = app.cells["exportCSVRow"]
         let importRow = app.cells["importBackupRow"]
         XCTAssertTrue(exportRow.waitForExistence(timeout: 5), "export backup row missing")
+        XCTAssertTrue(exportCSVRow.exists, "export CSV row missing")
         XCTAssertTrue(importRow.exists, "import backup row missing")
 
         let manageTable = app.tables["manageChoresTable"]
@@ -324,6 +326,71 @@ final class ChoreTrackerUITests: XCTestCase {
         // again (existence alone proves nothing while the sheet covers them).
         app.navigationBars["Manage Chores"].buttons["Done"].tap()
         XCTAssertTrue(waitUntilHittable(app.buttons["Manage"]), "manage sheet did not dismiss")
+    }
+
+    /// Phase 7 acceptance: add → reset → empty. The reset confirmation names both sides'
+    /// counts and says up front that it cannot be undone; cancelling keeps everything;
+    /// confirming wipes the store, lands on the empty state — and a relaunch does not
+    /// re-seed it, because the seed list is for a brand-new store only. Runs before the
+    /// last two tests alphabetically, which both tolerate an emptied store (the migration
+    /// check uses a temporary one; the summary screen asserts its overview line either way).
+    func testResetAllDataShowsEmptyState() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["MyChoreTracker"].waitForExistence(timeout: 15), "home screen never appeared")
+        app.buttons["Manage"].tap()
+        XCTAssertTrue(app.navigationBars["Manage Chores"].waitForExistence(timeout: 5), "manage sheet never appeared")
+
+        // Add a chore type so the reset has something of its own to delete.
+        app.navigationBars["Manage Chores"].buttons["Add"].tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "name prompt never appeared")
+        field.tap()
+        field.typeText("Reset Test Chore")
+        tapButton(onAlert: app, "Add")
+
+        // The reset row sits below the fold in the sheet — scroll until it is hittable.
+        let manageTable = app.tables["manageChoresTable"]
+        let resetQuery = app.cells.matching(NSPredicate(format: "identifier == 'resetAllDataRow'"))
+        let resetRow = try XCTUnwrap(hittableMatch(in: manageTable, query: resetQuery),
+                                     "reset row never became tappable")
+        resetRow.tap()
+
+        // The confirmation names both sides' counts and says up front it cannot be undone.
+        // (The predicate avoids the apostrophe in "can't" — it would end the quoted literal.)
+        let warning = app.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS 'be undone'"))
+            .firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), "reset confirmation never appeared")
+        XCTAssertTrue(warning.label.contains("Deletes"),
+                      "confirmation does not name what it deletes: \(warning.label)")
+
+        // Cancelling keeps everything: the sheet stays open and the added chore survives.
+        tapButton(onAlert: app, "Cancel")
+        XCTAssertTrue(app.navigationBars["Manage Chores"].exists, "cancelling the reset closed the sheet")
+        // Give the alert's dismissal a beat so the next tap lands on the row, not the alert.
+        usleep(600_000)
+        XCTAssertTrue(manageTable.staticTexts["Reset Test Chore"].exists,
+                      "cancelling the reset deleted data")
+
+        // Confirming for real: the sheet closes and the home list shows the empty state.
+        resetRow.tap()
+        tapButton(onAlert: app, "Reset")
+        XCTAssertTrue(app.staticTexts["No chores yet"].waitForExistence(timeout: 10),
+                      "home list did not land on the empty state after reset")
+        XCTAssertTrue(app.buttons["Add Chores"].exists, "empty-state action missing after reset")
+
+        // A relaunch must not re-seed: the seed list is for a brand-new store only.
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+        XCTAssertTrue(app.navigationBars["MyChoreTracker"].waitForExistence(timeout: 15),
+                      "home screen never appeared after relaunch")
+        XCTAssertTrue(app.staticTexts["No chores yet"].waitForExistence(timeout: 10),
+                      "relaunch re-seeded the store after a reset")
     }
 
     /// One-tap Done: the editor sheet's explicit Done bar button dismisses it in a single tap

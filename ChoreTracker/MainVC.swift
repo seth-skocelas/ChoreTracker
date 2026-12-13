@@ -138,9 +138,12 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
     /// order. A failure is shown rather than swallowed, because a fetch error used to be answered
     /// with "no chores exist", which seeded a second copy of the list over a store that merely
     /// could not be read.
+    ///
+    /// The seed list is for a brand-new store only: once the store has deliberately held data —
+    /// seeded, imported, or reset — an empty store is the user's choice, not a first launch.
     private func seedIfNeeded() {
         do {
-            if try store.hasChoreTypes() == false {
+            if try store.hasChoreTypes() == false && !store.isDataInitialized {
                 try store.seedDefaultChoreTypes()
             }
             try store.assignSortIndicesIfNeeded()
@@ -341,6 +344,10 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
     /// action that fixes it.
     private func makeEmptyStateView() -> UIView {
         let container = UIView()
+        // Auto Layout drives this view (it is pinned to the safe area in viewDidLoad); leaving
+        // translatesAutoresizingMaskIntoConstraints on would lock its zero frame in place and the empty
+        // state would never be visible.
+        container.translatesAutoresizingMaskIntoConstraints = false
         container.isHidden = true
 
         let symbol = UIImageView(image: UIImage(systemName: "checklist"))
