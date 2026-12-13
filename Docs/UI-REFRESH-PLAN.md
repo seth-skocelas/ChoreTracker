@@ -555,3 +555,35 @@ types in the notes box, and asserts the box stays between the sheet's bar and th
 - Debug build OK; fresh-launch constraint-conflict grep = **0** — filtered by process, because
   the bare predicate self-matches the `log show` command's own audit line (a count of 1 with no
   ChoreTracker entries is that self-match, not a conflict).
+
+## 11. Home nav bar redesign — left-aligned title, actions grouped right (2026-12-12)
+
+**Report:** on iPhone 17-class screens (402 pt) the home title truncated — "MyChoreTracker"
+rendered as "MyChoreTr…". The bar crowded four actions and the title into one row.
+
+**Root cause (measured on the iPhone 17 simulator):** "MyChoreTracker" needs 101 pt in League
+Gothic 23 pt, but only ~76 pt was left between the "Manage" text pill (96 pt, leading side) and
+the three-icon group (170 pt, trailing side). Moving a button between sides frees nothing — the
+title's room depends on the *sum* of both sides' widths — so the fix had to shrink an item or
+move the title.
+
+**Fix (`MainVC.swift`, branch `next-updates`):** all four actions now share the trailing side.
+"Manage" became an icon button (`slider.horizontal.3`, `accessibilityLabel` "Manage" — the UI
+suite's `app.buttons["Manage"]` query still matches), and `rightBarButtonItems` runs
+`[add, sort, summary, manage]` because the bar renders the array right-to-left, painting
+Manage, Summary, Sort, + left-to-right. The title gets `titleAlignment = .leading` behind an
+`if #available(iOS 27.2, *)` guard: native left alignment on current iOS, centered-but-fitting on
+older systems (nothing sits to its left there anymore). Alternatives considered and rejected:
+large-title masthead (bigger visual change, costs vertical space), shrinking the title font
+(≤17 pt to fit — unreadable at SE-class), shortening the string ("ChoreTracker" alone is still
+83 pt, too wide for the old layout).
+
+**Verification:**
+- iPhone 17 (402 pt): title starts at the leading margin (16.7 pt) at its full 100.3 pt width,
+  no ellipsis; 42 pt of clearance to the action group; icon order confirmed visually.
+- The action group is content-sized (227 pt) and screen-independent: extrapolates to ~30 pt
+  clearance at 390 pt (iPhone 17e) and ~15 pt at 375 pt (SE-class).
+- UI suite **9/9 green** (iPhone 18 Pro).
+- The pre-27.2 fallback (centered title) is reasoned, not measured — only the iOS 27.2 runtime
+  is installed. Centered with no leading items, the title has ~116 pt of space at 375 pt against
+  the 101 pt it needs.

@@ -67,15 +67,14 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 72
 
-        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Manage",
-                                                           style: .plain,
-                                                           target: self,
-                                                           action: #selector(openManageChores))
         sortItem.accessibilityLabel = "Sort"
         sortItem.menu = sortMenu
-        // The "+" (log an event) stays rightmost; the sort menu and the summary screen sit to
-        // its left. The editor is now a sheet presented in code, so the button is built here
-        // instead of via a segue.
+
+        // All four actions share the trailing side so the title owns the left of the bar.
+        // The bar renders rightBarButtonItems right-to-left, so the array runs add, sort,
+        // summary, manage — painting Manage … Summary … Sort … + left-to-right. The "+"
+        // (log an event) stays rightmost; the editor is a sheet presented in code, so its
+        // button is built here instead of via a segue.
         let addItem = UIBarButtonItem(barButtonSystemItem: .add,
                                       target: self,
                                       action: #selector(openAddEditor))
@@ -84,7 +83,18 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
                                           target: self,
                                           action: #selector(openSummary))
         summaryItem.accessibilityLabel = "Summary"
-        navigationItem.rightBarButtonItems = [summaryItem, sortItem, addItem]
+        let manageItem = UIBarButtonItem(image: UIImage(systemName: "slider.horizontal.3"),
+                                         primaryAction: UIAction(title: "Manage") { [weak self] _ in
+                                             self?.openManageChores()
+                                         })
+        manageItem.accessibilityLabel = "Manage"
+        navigationItem.rightBarButtonItems = [addItem, sortItem, summaryItem, manageItem]
+
+        // iOS 27.2 aligns the nav title natively; older systems keep the centered title,
+        // which still fits now that nothing sits to its left.
+        if #available(iOS 27.2, *) {
+            navigationItem.titleAlignment = .leading
+        }
 
         if let saved = UserDefaults.standard.string(forKey: Self.sortModeKey),
            let mode = SortMode(rawValue: saved) {
