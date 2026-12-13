@@ -96,6 +96,13 @@ class MainVC: UIViewController, UITableViewDelegate, UITableViewDataSource {
             navigationItem.titleAlignment = .leading
         }
 
+        // The bar is chrome, not content: pin its metrics to the default content size so the
+        // title and the four actions keep their design sizes at every Dynamic Type setting.
+        // Left to scale, title and action pill grow together and squeeze "MyChoreTracker"
+        // into truncation at the accessibility sizes — measured at ~119 pt of title against
+        // ~91 pt of space on the narrowest supported screen (iPhone 17e) at ax-xxxl.
+        navigationController?.navigationBar.traitOverrides.preferredContentSizeCategory = .large
+
         if let saved = UserDefaults.standard.string(forKey: Self.sortModeKey),
            let mode = SortMode(rawValue: saved) {
             sortMode = mode

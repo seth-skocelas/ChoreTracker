@@ -627,3 +627,42 @@ guard.
 - Constraint-conflict grep = **0** after fresh normal and ax-xxxl launches (bare predicate over
   `log show --last 30s --style compact`; log liveness confirmed — 117 CoreSimulator lines in the
   same window).
+
+## 13. Nav title scaling fix — pin the bar's metrics (2026-12-12)
+
+**Report:** Phase 6's captures showed the home title still truncating at ax-xxxl ("MyChoreTra…")
+even though every row and chip now wraps. The bar's own metrics scale with the text size, and the
+squeezed title was the last ellipsis on the home screen.
+
+**Root cause (measured on iPhone 17 and iPhone 17e simulators, pixel-profiling the captures):**
+at the accessibility sizes the nav bar scales two things at once — the inline title (~1.19×,
+23 → ~27 pt, so "MyChoreTracker" grows from 101 pt to ~119 pt) and the four-action pill
+(227 → 254 pt as the icons grow ~22–25%). The title's room shrinks to ~100 pt on the 402 pt
+iPhone 17 and ~91 pt on the 390 pt iPhone 17e, so it truncates on both. A fixed 23 pt title
+(~104 pt with bearings) would still truncate while the pill grows — both effects had to go.
+
+**Fix (`MainVC.swift`, `Theme.swift`):** the nav bar is chrome, not content — pin its metrics.
+`MainVC.viewDidLoad` sets `navigationController?.navigationBar.traitOverrides.preferredContentSizeCategory
+= .large` (public API, iOS 17+), so the title and the action buttons keep their design sizes at
+every Dynamic Type setting while the list content keeps scaling. `Typography.navTitle` drops its
+`UIFontMetrics` wrapper for the plain 23 pt League Gothic face — the scaling was computed once at
+launch at the default size (a no-op) and no longer describes the behavior. Rejected alternatives:
+pinning each button's symbol configuration (stops the pill's growth but not the title's — the
+17e would still truncate); a custom `titleView` (loses native `titleAlignment` and risks the
+suite's 18 `navigationBars["MyChoreTracker"]` queries); shrinking the base font below design
+size.
+
+**Verification:**
+- Post-fix captures (iPhone 17 + iPhone 17e, light + dark, default + ax-xxxl): the nav band is
+  pixel-identical between the default and ax-xxxl launches; the title renders its full
+  100.0 × 21.3 pt (the 23 pt face, unscaled) on both devices, the pill stays 227 pt, and the
+  title-to-pill clearance is 42 pt (402 pt screen) / 30 pt (390 pt) — at every text size.
+- Sibling bars checked at ax-xxxl with a throwaway harness (reverted): SelectedChoreVC's title
+  is the chore's name and fits (one trailing button; even the longest seeded name is ~202 pt
+  against ~300 pt of room), "Add/Edit Chore" fits, and "Manage Chores" fits (Phase 6 captures) —
+  the pin stays scoped to the home bar, where the four-action pill and the long app title meet.
+- UI suite **9/9 green** (iPhone 18 Pro, 263.4 s); logic suite **39/39 green** (0.020 s);
+  constraint-conflict grep **0** after fresh normal and ax-xxxl launches.
+- Noted while checking siblings (out of this fix's scope, candidates for a future polish pass):
+  at ax-xxxl SelectedChoreVC's summary header lines and the editor's "Date Completed" label
+  clip at the screen edge instead of wrapping — content labels on screens Phase 6 didn't cover.

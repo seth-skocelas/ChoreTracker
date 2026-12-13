@@ -56,11 +56,11 @@ enum Typography {
     static let callout = UIFont.preferredFont(forTextStyle: .callout)
     static let footnote = UIFont.preferredFont(forTextStyle: .footnote)
 
-    /// The one place a custom face survives: the nav bar title. Scaled through `UIFontMetrics`
-    /// so it grows with Dynamic Type like a system font.
+    /// The one place a custom face survives: the nav bar title. A plain 23 pt face — the nav bar
+    /// pins its metrics to the default content size (see MainVC), so the title keeps this size at
+    /// every Dynamic Type setting instead of scaling into truncation beside the action buttons.
     static var navTitle: UIFont? {
-        guard let face = UIFont(name: "LeagueGothic-Regular", size: 23) else { return nil }
-        return UIFontMetrics(forTextStyle: .headline).scaledFont(for: face)
+        UIFont(name: "LeagueGothic-Regular", size: 23)
     }
 
     /// A label wired for Dynamic Type and semantic colour in one call.
