@@ -1,4 +1,4 @@
-# `master` → `modernize-for-ios27`: a guided tour of every change
+# `ec512b5` → `next-updates`: a guided tour of every change
 
 Written for Seth, who wrote the original app in 2016 after the iOS 10 course. It assumes you're
 comfortable with view controllers, `UITableView` data sources, segues, storyboards, and basic
@@ -6,21 +6,27 @@ Core Data — and explains everything else from scratch. If the 2016 code has gr
 §2 re-describes how `master` worked before anything changes it.
 
 > **TL;DR of the whole branch:** your 2016 app — storyboard screens, one global Core Data
-> context, hardcoded colors, `fatalError` on errors, no tests — was rebuilt over 14 commits so it
+> context, hardcoded colors, `fatalError` on errors, no tests — was rebuilt over 22 commits so it
 > (1) launches on modern iOS again, (2) is readable in dark mode and at large text sizes,
 > (3) does much more (scheduling, sections, one-tap Done, manage screen, summary stats, backups,
-> undo), (4) shows error alerts instead of crashing, and (5) is covered by 48 automated tests.
+> undo, CSV export, reset, live search, local-notification reminders), (4) shows error alerts
+> instead of crashing, and (5) is covered by 74 automated tests (13 UI + 61 logic).
 > The app concept, the local-only Core Data storage, and the UIKit approach are unchanged.
 
-**The numbers:** 14 commits · 52 files changed · ~6,500 lines added, ~1,300 removed ·
+**The numbers:** 22 commits · 59 files changed · ~9,400 lines added, ~1,300 removed ·
 2 new test targets (UI tests, logic tests) and 2 shared schemes.
+
+**Branch note:** `master` and `modernize-for-ios27` both sit at `bb71b10` — this guide's own
+commit. Everything from the nav-title fix onward (Phases 6–9 and the fixes around them) lives on
+`next-updates`, so the range for the eight newest commits is `bb71b10..next-updates`; the whole
+branch is `ec512b5..next-updates` (`ec512b5` is the last pre-branch commit).
 
 ---
 
 ## 1. The map: what each commit did
 
 Read the branch commit-by-commit; that's how the work was organized. `git log --oneline
-master..modernize-for-ios27` lists them oldest-last; here they are oldest-first:
+ec512b5..next-updates` lists them oldest-last; here they are oldest-first:
 
 | Commit | When | What it is |
 | --- | --- | --- |
@@ -38,29 +44,39 @@ master..modernize-for-ios27` lists them oldest-last; here they are oldest-first:
 | `8d25d79` | Dec 11 | **Phase 5** — JSON backup/restore, logic-test target (39 tests), dead-code cleanup, accessibility pass. See §10. |
 | `06cf72f` | Dec 11 | **Docs only** — extended `Docs/UI-REFRESH-PLAN.md` with Phases 6–10 (future work, not built). |
 | `0a988b8` | Dec 11 | **Bug fix** — the editor's keyboard handling clipped the line you were typing; now it keeps the caret line visible. See §11. |
+| `411a462` | Dec 12 | **Fix** — the home nav title truncated on 402 pt screens; the title goes left-aligned and the four actions group right. See §12.1. |
+| `6715bd2` | Dec 12 | **Phase 6** — row and sheet text wraps instead of ellipsizing at accessibility sizes; the quick-action identifier gets a Debug audit. See §12.2. |
+| `70172bd` | Dec 12 | **Fix** — the nav bar's metrics are pinned, so the title keeps its design size at every text size. See §12.3. |
+| `b75245b` | Dec 12 | **Phase 7** — CSV companion export beside the JSON backup, and "Reset all data…" with a counted confirmation and no re-seed. See §13. |
+| `b5c69ab` | Dec 12 | **Phase 8** — live search and filter on the home list, a no-match state, and a VoiceOver match count. See §14. |
+| `3b05195` | Dec 12 | **Fix** — with an emptied store, the home "+" and the quick action guide to Manage Chores instead of opening a dead-end editor. See §15. |
+| `d1aba0c` | Dec 12 | **Docs only** — profiles the UI suite's 5-minute runtime; the quick-action test is accepted as-is. See §15. |
+| `a7f35c9` | Dec 13 | **Phase 9** — local notifications: a Reminders section in the Manage sheet, the daily overdue digest, per-chore due reminders. See §16. |
 
 ### How to explore the diff yourself
 
 ```bash
-git log --oneline master..modernize-for-ios27      # the 14 commits above
-git diff master..modernize-for-ios27 --stat        # every file, with +/− counts
+git log --oneline ec512b5..next-updates            # the 22 commits above
+git diff ec512b5..next-updates --stat              # every file, with +/− counts
 git show cb2b9a6                                   # one commit, full patch
-git diff master..modernize-for-ios27 -- ChoreTracker/SceneDelegate.swift   # one file's diff
+git diff ec512b5..next-updates -- ChoreTracker/SceneDelegate.swift   # one file's diff
+git log --oneline bb71b10..next-updates            # just the eight newest commits
 ```
 
 On GitHub, the same view is
-`https://github.com/seth-skocelas/ChoreTracker/compare/master...modernize-for-ios27`
+`https://github.com/seth-skocelas/ChoreTracker/compare/ec512b5...next-updates`
 (note the **three dots** — GitHub's compare shows "everything on the branch since it forked from
-master", which is exactly `master..modernize-for-ios27` locally).
+master", which is exactly `ec512b5..next-updates` locally).
 
 ### The other document to read
 
 `Docs/UI-REFRESH-PLAN.md` (added by commit `06cf72f`, though its Phases 0–5 sections were written
 alongside the work) is the plan this branch executed: it lists every problem found in the 2016
-code, the five phases, the decisions made, and — unusually for a plan doc — a *verification log*
+code, the phases, the decisions made, and — unusually for a plan doc — a *verification log*
 for each phase (what was built, what was measured, what's still open). Every section below maps
-to a numbered section of that file. Phases 6–10 in it are **not built**; they're the scheduled
-next ideas.
+to a numbered section of that file. Phases 6–9 are now built (§§12–16 of this guide, §§12–18 of
+the plan doc); only Phase 10 — the SwiftUI migration of the home list and editors — remains
+scheduled.
 
 ---
 
@@ -218,7 +234,7 @@ habits:
 4. **The interesting logic is "pure".** Due-date math (`ChoreStatus.swift`), stats math
    (`SummaryStats.swift`), time-ago strings (`Date+getElapsedInterval.swift`), and backup
    encoding (`ChoreBackup.swift`) are plain functions that take values and return values — no
-   UIKit, no Core Data objects. That's what makes 39 unit tests possible in 30 milliseconds.
+   UIKit, no Core Data objects. That's what makes 61 unit tests possible in about a second.
 5. **Screens are increasingly built in code.** Storyboards still host the main screens, but cell
    contents, the Manage sheet, the Summary screen, and the editor presentation are all Swift now.
    New screens (Manage, Summary) are 100% code — no storyboard at all.
@@ -271,8 +287,8 @@ iOS (multi-window iPad, Live Activities, etc.) needs every app to declare its wi
 
 - `ChoreTrackerTests/ChoreTrackerUITests.swift` — a **UI test target** (`productType
   com.apple.product-type.bundle.ui-testing`). XCUITest drives the real app on a simulator like a
-  user would: tap buttons, type text, assert what's on screen. It grew to **9 tests** across the
-  branch — the file map in §13 lists them.
+  user would: tap buttons, type text, assert what's on screen. It grew to **13 tests** across the
+  branch — the file map in §18 lists them.
 - `Scripts/run-ui-tests.sh` — runs them headlessly. Two non-obvious things it does, both learned
   the hard way: it installs the built `.app` with `simctl install` *before* running tests (the
   test runner alone doesn't put an icon on the Home Screen, which the quick-action test needs),
@@ -449,7 +465,7 @@ The 2016 version had two bugs, both fixed:
 The new version steps through raw elapsed seconds — <1 min → "a moment ago", minutes, hours, days,
 weeks (up to 52) — and only uses calendar components for months/years, because those aren't fixed
 numbers of days. It also takes an injectable `now:` parameter, which is what makes it unit-testable
-(§12, pattern 2). Pluralization lives in one `phrase(_: )` helper.
+(§17, pattern 2). Pluralization lives in one `phrase(_: )` helper.
 
 ### 6.7 Model version 2 and deployment target
 
@@ -807,7 +823,7 @@ end-to-end by the UI tests and debug screens instead. `Scripts/run-logic-tests.s
 
 ---
 
-## 11. Part 8 — the last two commits
+## 11. Part 8 — the keyboard fix and the plan extension
 
 ### `0a988b8` — the keyboard-clipping fix
 
@@ -839,13 +855,115 @@ SwiftUI migration of the home list and editors on top of `ChoreStore`.
 
 ---
 
-## 12. Cross-cutting: the patterns worth stealing
+## 12. Part 9 — the nav-title fixes and Phase 6
+
+### 12.1 `411a462` — the home nav title truncated
+
+**Report:** on a 402 pt iPhone the home title "MyChoreTracker" ellipsized. **Root cause:** the
+nav bar centers the title and gives it only the width left over after the four bar buttons —
+nothing to do with the title's own size. **Fix:** the title goes left-aligned and the four actions
+group right, so the title gets the full leading run.
+
+### 12.2 `6715bd2` — Phase 6: text wraps instead of ellipsizing at AX sizes
+
+At accessibility sizes the home rows and Manage sheet rows clipped their text. `ChoreCell` grew an
+`applyContentSizeLayout` pass and the sheet's rows wrap instead of truncating, so a long chore name
+or schedule line takes two lines rather than ending in "…". The same commit added
+`SceneDelegate.auditShortcutTypesInInfoPlist`: a Debug-only check that the quick-action identifier
+in code still matches the one in `Info.plist` — the mismatch the plan had flagged as an audit item
+is now caught at launch instead of by hand.
+
+### 12.3 `70172bd` — the nav bar's metrics are pinned
+
+The title fix of §12.1 was still not enough: the bar scaled the title with the text size, so at
+AX3 the pinned layout truncated again. The nav bar now pins
+`preferredContentSizeCategory = .large` for its own metrics and `Typography.navTitle` drops its
+`UIFontMetrics` wrapper — the title keeps its design size at every text size, and the bar's height
+stops growing with the type.
+
+---
+
+## 13. Part 10 — Phase 7: CSV export and "Reset all data…"
+
+Two data-shaped additions beside the JSON backup, both in the Manage sheet's Data section:
+
+- **CSV companion export** — `ChoreCSV.swift` is a pure codec (events to rows, deterministic
+  column order, quoting rules under test) so a spreadsheet-friendly copy of the same data the JSON
+  backup carries. 10 logic tests (`ChoreCSVTests`).
+- **"Reset all data…"** — a counted confirmation ("this deletes N events…"), then a wipe that does
+  **not** re-seed: `ChoreStore` grew a `dataInitializedKey` so the nine default chores come back
+  only on a genuinely fresh install, never after a reset. The home screen's empty state got a
+  layout fix in the same commit because the reset finally made that state reachable on a device.
+
+A UI test drives the whole reset path end to end. Logic suite: 39 → 49.
+
+---
+
+## 14. Part 11 — Phase 8: live search and filter on the home list
+
+A search field above the home list filters the fetched results in memory as you type — no refetch,
+no Core Data predicate — so the list snaps back to the full set when the field clears. A no-match
+state explains itself instead of showing an empty table, and the match count is announced to
+VoiceOver (debounced, so typing doesn't spam the rotor). `run-ui-tests.sh` now uninstalls before
+installing, so UI tests always start from a freshly seeded store; `testFindChoresBySearch` covers
+the filter. UI suite: 10 → 11.
+
+---
+
+## 15. Part 12 — the empty-store guard, and the profiling note
+
+### 15.1 `3b05195` — recording needs a chore type first
+
+With the store emptied by a reset, the home "+" and the Add-event quick action both opened an
+editor with nothing to record against. `MainVC.presentAddEventOrGuideToManage` now shows an alert
+pointing at Manage Chores when there are no chore types, and the quick-action path routes through
+the same guard. The home button gained the `addEventButton` accessibility identifier, and
+`testRecordingNeedsAChoreTypeFirst` covers the guide. UI suite: 11 → 12.
+
+### 15.2 `d1aba0c` — the UI suite's runtime, measured and accepted
+
+Docs only: the plan's §17 records the profiling of the ~5-minute UI suite and the decision to
+accept the quick-action test's cost as-is rather than restructure it. The suite stays a
+verification gate, not a per-change gate; day-to-day runs use `-only-testing`.
+
+---
+
+## 16. Part 13 — Phase 9: local notifications
+
+The last phase: opt-in reminders, all on-device (`UNUserNotificationCenter`, no servers).
+
+- **`NotificationPlan.swift`** — the pure scheduling decisions: notification identifiers, the 9:00
+  AM default times, the digest text ("3 chores are overdue", nil at zero), digest gating, the
+  per-type body, and `reminderFireDate` (fires only when the due date is today *and* the chosen
+  hour is still ahead). No UIKit, no Core Data — so 12 logic tests pin the rules without a
+  simulator, the same split `ChoreStatusCalculator` uses.
+- **`ReminderScheduler.swift`** — the wrapper: UserDefaults settings, `requestAuthorizationIfNeeded`
+  (the one permission prompt, on the first toggle-on, never at launch), and `sync()` — cancel
+  everything pending, then rebuild from store state, so no notification can outlive its fact.
+- **`ChoreStore.save()` calls `sync()` after every successful write** — that single hook makes
+  "rescheduled on Done / archive / edit / reset / import" true with no screen involvement.
+- **The Manage sheet's Reminders section** — the digest toggle (subtitle shows the time and the
+  live overdue count, from the same `ChoreStatusCalculator` the home Overdue section uses, so the
+  digest can never disagree with the list), the Digest Time and Due Reminder Time rows, and one
+  toggle per scheduled chore. Denied authorization flips the toggle back and points at Settings.
+- **`ReminderDebugScreen.swift`** — a `#if DEBUG` screen listing settings and every pending
+  notification, routed by `--debug-notifications`; the Release binary carries zero of its strings.
+- **One deviation, recorded in the plan's §18:** per-type reminders share a single "Due Reminder
+  Time" row instead of a time per chore — a second control on every chore row wasn't worth it.
+
+The UI test reaches the system permission alert through **SpringBoard's** accessibility tree
+(`springboard.alerts`), not the app's — on this iOS 27.2 runtime the alert is not in the app tree.
+Logic suite: 49 → 61. UI suite: 12 → 13.
+
+---
+
+## 17. Cross-cutting: the patterns worth stealing
 
 If you take five ideas from this branch into your next app:
 
 1. **Pure logic next to the UI.** `ChoreStatusCalculator`, `SummaryStats`, the elapsed-interval
-   formatter, and the backup codecs take values and return values. That split is *why* 39 unit
-   tests exist and run in 30ms — you can't unit-test a view controller's internals worth a damn,
+   formatter, and the backup codecs take values and return values. That split is *why* 61 unit
+   tests exist and run in ~1s — you can't unit-test a view controller's internals worth a damn,
    but you can test "3 days past due → `.overdue(days: 3)`".
 2. **One owner for shared state.** The global `context` → `ChoreStore.shared`. Every mutation
    goes through one place, so invariants (`mostRecent` re-derivation, notes normalization,
@@ -867,9 +985,9 @@ a refactor and code that accumulates "we don't know why this is here" folklore.
 
 ---
 
-## 13. File-by-file map (all 52 changed files)
+## 18. File-by-file map (all 59 changed files)
 
-**New — app code (13):**
+**New — app code (17):**
 
 | File | What it is |
 | --- | --- |
@@ -885,10 +1003,14 @@ a refactor and code that accumulates "we don't know why this is here" folklore.
 | `DebugVerificationVC.swift` | DEBUG-only appearance/Dynamic Type harness + `DebugLaunchOptions` (§6.5) |
 | `MigrationCheck.swift` | DEBUG-only v1→current model migration proof (§9.4) |
 | `BackupRoundtripCheck.swift` | DEBUG-only export→wipe→import proof (§10.3) |
+| `ChoreCSV.swift` | Pure CSV codec for the companion export (§13) |
+| `NotificationPlan.swift` | Pure notification decisions: ids, times, digest text, fire dates (§16) |
+| `ReminderScheduler.swift` | `UNUserNotificationCenter` wrapper: settings, auth prompt, `sync()` (§16) |
+| `ReminderDebugScreen.swift` | DEBUG-only pending-notifications screen (§16) |
 | `Assets.xcassets/{Accent,Done,DoneSolid,DueToday,Overdue}.colorset` | Light/dark color pairs (§6.1, §10.5) |
 
-**New — tests & tooling (10 files):** `ChoreTrackerTests/ChoreTrackerUITests.swift` (9 XCUITests),
-`ChoreTrackerLogicTests/` (4 files, 39 tests), `Scripts/run-ui-tests.sh`,
+**New — tests & tooling (11 files):** `ChoreTrackerTests/ChoreTrackerUITests.swift` (13 XCUITests),
+`ChoreTrackerLogicTests/` (6 files, 61 tests), `Scripts/run-ui-tests.sh`,
 `Scripts/run-logic-tests.sh`, two shared `.xcscheme` files (`ChoreTrackerUITest`,
 `ChoreTrackerLogicTest`), `Docs/UI-REFRESH-PLAN.md` (the plan + verification log).
 
@@ -910,7 +1032,7 @@ six font files (Junction ×3, League Gothic variants ×3).
 
 ---
 
-## 14. What did *not* change
+## 19. What did *not* change
 
 - **The app's concept and storage**: local-only Core Data on device; no CloudKit, no server, no
   accounts.
@@ -918,22 +1040,23 @@ six font files (Junction ×3, League Gothic variants ×3).
   storyboard scenes with outlets; only their *contents* moved to code.
 - **League Gothic** survives — as the nav title only (decision 3).
 - **The quick-action string** `com.SJS.ChoreTracker.addChoreEvent` still matches between plist
-  and code (flagged as a Phase 6 audit item).
+  and code — and since Phase 6 it's checked at Debug launch by
+  `SceneDelegate.auditShortcutTypesInInfoPlist` (§12.2).
 - Portrait-only iPhone shape; the nine default chores (now with intervals, and now user-editable).
 
 ---
 
-## 15. Verifying it all yourself
+## 20. Verifying it all yourself
 
 ```bash
 # Build (Debug and Release — Release proves the #if DEBUG harnesses stay excluded)
 xcodebuild build -project ChoreTracker.xcodeproj -scheme ChoreTracker \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build
 
-# The 9 UI tests (installs the app on a booted simulator first)
+# The 13 UI tests (uninstalls, reinstalls the app on a booted simulator for a fresh store)
 ./Scripts/run-ui-tests.sh
 
-# The 39 logic tests (~30ms once built)
+# The 61 logic tests (~1s once built)
 ./Scripts/run-logic-tests.sh
 
 # Dark-mode launch through the whole app, no taps needed:
@@ -942,6 +1065,9 @@ xcrun simctl launch booted com.SJS.ChoreTrackerTest --debug-appearance=dark
 # The two proof screens:
 xcrun simctl launch booted com.SJS.ChoreTrackerTest --debug-migration-check
 xcrun simctl launch booted com.SJS.ChoreTrackerTest --debug-backup-roundtrip
+
+# The notifications screen (Phase 9): settings + every pending notification
+xcrun simctl launch booted com.SJS.ChoreTrackerTest --debug-notifications
 ```
 
 (The bundle id above is the device-testing one from commit `1e4a9b6`; adjust if you change build
@@ -949,7 +1075,7 @@ settings. `run-ui-tests.sh` reads it from the built app automatically.)
 
 ---
 
-## 16. Suggested reading order in the code
+## 21. Suggested reading order in the code
 
 If you want to read the branch as code rather than as a diff:
 
@@ -964,4 +1090,6 @@ If you want to read the branch as code rather than as a diff:
    file in the branch; read the comments).
 8. `SummaryStats.swift` → `SummaryVC.swift` — pure math, then the screen that renders it.
 9. `ChoreBackup.swift` → `ManageChoresVC.swift` — the backup format, then its UX.
-10. The test files — they're the executable specification of all the rules above.
+10. `NotificationPlan.swift` → `ReminderScheduler.swift` — the notification rules, then the
+    system wrapper that applies them.
+11. The test files — they're the executable specification of all the rules above.
