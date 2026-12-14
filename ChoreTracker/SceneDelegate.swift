@@ -86,6 +86,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             _ = ChoreStore.shared.isAvailable
             return UINavigationController(rootViewController: BackupRoundtripCheckViewController())
         }
+        if ProcessInfo.processInfo.arguments.contains(ReminderDebugScreen.launchArgument) {
+            _ = ChoreStore.shared.isAvailable
+            return UINavigationController(rootViewController: ReminderDebugScreen())
+        }
         if ProcessInfo.processInfo.arguments.contains(DebugVerificationVC.launchArgument) {
             return UINavigationController(rootViewController: DebugVerificationVC.fromLaunchArguments())
         }

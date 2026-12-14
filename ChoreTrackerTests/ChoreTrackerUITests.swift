@@ -328,6 +328,58 @@ final class ChoreTrackerUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(app.buttons["Manage"]), "manage sheet did not dismiss")
     }
 
+    /// Phase 9 acceptance: the Reminders toggles exist, the permission prompt fires on the
+    /// first toggle-on (never at launch), and the toggle persists across a relaunch. Runs
+    /// before the reset test alphabetically, so the seeded chores — and Vacuum's per-type
+    /// toggle row — are still in the store.
+    func testManageRemindersPersist() throws {
+        let app = XCUIApplication(bundleIdentifier: appBundleID())
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+
+        // No prompt without user action: the launch itself shows no alert.
+        XCTAssertTrue(app.buttons["Manage"].waitForExistence(timeout: 10), "home screen never appeared")
+        XCTAssertEqual(app.alerts.count, 0, "the app asked for notification permission at launch")
+
+        app.buttons["Manage"].tap()
+        let manageTable = app.tables["manageChoresTable"]
+        XCTAssertTrue(manageTable.waitForExistence(timeout: 5), "manage sheet never appeared")
+
+        // Both toggles exist: the daily digest and a scheduled chore's per-type reminder.
+        let digestRow = manageTable.cells["digestToggleRow"]
+        XCTAssertTrue(digestRow.waitForExistence(timeout: 5), "digest toggle row missing")
+        let digestSwitch = digestRow.switches.firstMatch
+        XCTAssertTrue(digestSwitch.waitForExistence(timeout: 5), "digest switch missing")
+        XCTAssertEqual(digestSwitch.value as? String, "0", "digest starts off")
+        let vacuumRow = manageTable.cells["remindRow-Vacuum"]
+        XCTAssertTrue(vacuumRow.waitForExistence(timeout: 5), "Vacuum's per-type reminder row missing")
+        XCTAssertTrue(vacuumRow.switches.firstMatch.waitForExistence(timeout: 5),
+                      "Vacuum's per-type switch missing")
+
+        // The first toggle-on is what prompts: the system alert appears, and Allow sticks.
+        // The permission alert is a system alert — on this iOS it sits in SpringBoard's
+        // accessibility tree, not the app's, so it is reached through SpringBoard.
+        digestSwitch.tap()
+        usleep(1_000_000)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons["Allow"]
+        XCTAssertTrue(allow.waitForExistence(timeout: 5), "the permission alert never appeared")
+        allow.tap()
+
+        // Relaunch: the toggle is still on — the setting outlives the process.
+        app.terminate()
+        for _ in 0..<10 where app.state != .notRunning { usleep(500_000) }
+        app.launch()
+        XCTAssertTrue(app.buttons["Manage"].waitForExistence(timeout: 10), "home screen never reappeared")
+        app.buttons["Manage"].tap()
+        let reopenedTable = app.tables["manageChoresTable"]
+        XCTAssertTrue(reopenedTable.waitForExistence(timeout: 5), "manage sheet never reappeared")
+        let reopenedSwitch = reopenedTable.cells["digestToggleRow"].switches.firstMatch
+        XCTAssertTrue(reopenedSwitch.waitForExistence(timeout: 5), "digest switch missing after relaunch")
+        XCTAssertEqual(reopenedSwitch.value as? String, "1", "the digest toggle did not persist")
+    }
+
     /// Phase 7 acceptance: add → reset → empty. The reset confirmation names both sides'
     /// counts and says up front that it cannot be undone; cancelling keeps everything;
     /// confirming wipes the store, lands on the empty state — and a relaunch does not

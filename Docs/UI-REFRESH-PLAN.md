@@ -211,7 +211,7 @@ import path.
   with an empty query; a UI test searches one seeded name and asserts exactly one row; VoiceOver
   announces the filtered count.
 
-### Phase 9 — Local notifications (the §2 option, scheduled here)
+### Phase 9 — Local notifications (the §2 option, scheduled here) — **implemented, see §18**
 Still on-device: no servers, no CloudKit. `UNUserNotificationCenter` only.
 
 - Opt-in first: a Reminders section in the Manage sheet with a daily-digest toggle and per-type
@@ -870,3 +870,69 @@ quick-action path, and the slowness is a simulator/XCUI artifact, not app or tes
 constants were changed; chasing the runtime defect was judged out of scope for app code. Day-to-day
 development uses `-only-testing` for targeted runs; the full suite is the occasional verification
 gate (~5.4 min), not a per-change one.
+
+## 18. Phase 9 — what changed (2026-12-13)
+
+**Scope (§3):** local notifications, on-device only — a Reminders section in the Manage sheet
+(daily overdue digest toggle + time, per-chore due-reminder toggles, shared reminder time), the
+permission prompt on the first toggle-on and never at launch, rescheduling from `ChoreStore`'s
+save path, pure scheduling functions under test, and a debug screen listing pending
+notifications.
+
+**Decisions.** The scheduling decisions live in `NotificationPlan` — pure functions, no
+`UNUserNotificationCenter`, no Core Data — so `ChoreTrackerLogicTests` pins them without a
+simulator, exactly the `ChoreStatusCalculator` precedent. `ReminderScheduler` is the single
+reschedule path: `ChoreStore.save()` calls `sync()` after every successful write, and the
+settings rows call it after a toggle or a time change; each sync cancels everything pending and
+rebuilds from the current store state, so a notification can never outlive the fact that
+scheduled it (a Done, an edit, an archive, a reset, or an import all reschedule without any
+screen remembering to). The digest count comes from the same `ChoreStatusCalculator.status`
+the home list's Overdue section uses, so a digest can never disagree with the list it
+summarizes. Authorization is requested in exactly one place — the first toggle-on — and a
+denied status leaves the toggle off and points at Settings, so the toggle never lies about
+its state.
+
+**Deviation from the checklist:** per-type reminders share one "Due Reminder Time" row instead
+of a time per chore. The plan's "that type's chosen hour" would need a second control on every
+per-chore row; one shared time keeps the sheet one tap per chore, and the hour is still
+user-pickable. Per-type rows appear only for scheduled types (`intervalDays > 0`) — a type
+with no interval has no due date, so its toggle would promise nothing. Per-type identifiers
+are name-keyed (the same key the sheet's rows use), so a rename retires the old reminder; two
+types sharing a name share one reminder — the backup's name-collision edge, here too.
+
+| File | Change |
+| --- | --- |
+| `NotificationPlan.swift` (new) | The pure decisions: digest identifier and per-type identifier, the 9:00 AM default times, digest text ("1 chore is overdue" / "3 chores are overdue", nil at zero), the digest gating, the per-type body, and `reminderFireDate` — the due date's day at the chosen hour, but only when that moment is still ahead (nil when the due date is not today or the time has passed). |
+| `ReminderScheduler.swift` (new) | The `UNUserNotificationCenter` wrapper: the settings keys in `UserDefaults` (digest on/off, both times, per-type toggles), `requestAuthorizationIfNeeded` (the one prompt, on the first toggle-on), and `sync()` — cancel-all then rebuild: the daily repeating digest when on and something is overdue, one non-repeating calendar trigger per opted-in type due today. |
+| `ChoreStore.swift` | `save()` resyncs the notifications after every successful save — the one-line hook that makes "rescheduled on Done / archive / edit" true without any screen's involvement. |
+| `ManageChoresVC.swift` | The Reminders section (after the chore sections, before Backup): the digest toggle row (subtitle shows the time and the current overdue count when on), the two time rows (wheels pickers in alerts), and one toggle row per scheduled chore. Toggling on is the prompt; a denied status flips back and shows "Notifications Are Off". The section joins `isActionSection`, so its rows carry no delete control. |
+| `ReminderDebugScreen.swift` (new, whole file inside `#if DEBUG`) | Lists the settings, the authorization status, and every pending notification (identifier, content, trigger) for simulator verification; launch argument `--debug-notifications`; routed in `SceneDelegate` after the backup round-trip check. |
+| `NotificationPlanTests.swift` (new, 12 tests) | Digest pluralization and nil-at-zero, the gating combinations, the per-type body, the fire-date rules (today-at-a-future-hour fires; a passed hour, a non-today due date, and a missing due date do not; the day-boundary case), identifier stability and distinctness, and the default times' sanity. |
+| `ChoreTrackerUITests.swift` | `testManageRemindersPersist`: no alert at launch, the digest and Vacuum's per-type toggles exist, the first toggle-on raises the system prompt and Allow sticks, and the toggle survives a relaunch. Named to run before the reset test alphabetically, so the seeded chores are still in the store. |
+| `project.pbxproj` | The four new files hand-registered (classic project, no synchronized groups). |
+
+**A test-harness finding:** the notification permission alert is a system alert — on this iOS
+27.2 runtime it sits in SpringBoard's accessibility tree, not the app's (`app.alerts` sees
+nothing; `springboard.alerts.buttons["Allow"]` sees it). The test reaches it through
+SpringBoard. The suite's first run also failed `testQuickActionOpensAddScreen` with an empty
+icon list — a cold-SpringBoard artifact of the simulator having just been booted; it passes on
+every run since.
+
+**Verification (accept per §3):**
+- No prompt without user action — authorization is requested only from the toggle handlers;
+  the test asserts zero alerts at launch, and the prompt appears only after the first
+  toggle-on.
+- The digest count matches the Overdue section — both read `ChoreStatusCalculator.status`;
+  the pure part is unit-tested, and the reschedule rides `ChoreStore.save()`.
+- The scheduling logic is unit-tested — 12 new tests; the logic suite is **61/61** green.
+- Both scripts green: UI suite **13/13** (353.4 s, iPhone 18 Pro, fresh install); logic suite
+  **61/61** (0.03 s class).
+- Debug and Release builds succeed; the Release main binary carries zero
+  `--debug-notifications` / `ReminderDebugScreen` strings while the Debug dylib carries them —
+  the debug screen stays out of Release.
+- Constraint-conflict grep **0** after a fresh launch (1410 CoreSimulator lines of liveness in
+  the window).
+- Not pixel-captured: the Reminders section sits below the fold of the page sheet, and the
+  scratch screenshot harness proved flaky against it (swipes not landing on the sheet's
+  table); the section's rows and switches are proven by the UI test instead (found, tappable,
+  persistent), and the rows reuse the sheet's existing configuration machinery.

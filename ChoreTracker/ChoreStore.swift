@@ -68,9 +68,15 @@ final class ChoreStore {
     // MARK: - Saving
 
     /// Saves the view context. A no-op when nothing has changed.
+    ///
+    /// Every successful save resyncs the local notifications: the digest count and the
+    /// per-type due reminders are derived from the store, so a Done, an edit, an archive, a
+    /// reset, or an import all leave the pending set in step without any screen remembering
+    /// to refresh them.
     func save() throws {
         guard viewContext.hasChanges else { return }
         try viewContext.save()
+        ReminderScheduler.shared.sync()
     }
 
     /// Saves and returns whether it worked, for call sites that have nothing to show (background

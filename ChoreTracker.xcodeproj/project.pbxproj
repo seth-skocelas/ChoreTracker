@@ -36,6 +36,10 @@
 		97AA00172F000001000000B8 /* ChoreBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00162F000001000000B7 /* ChoreBackup.swift */; };
 		97AA00192F000001000000BA /* BackupRoundtripCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00182F000001000000B9 /* BackupRoundtripCheck.swift */; };
 		97AA001B2F000001000000BC /* ChoreCSV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA001A2F000001000000BB /* ChoreCSV.swift */; };
+		97AA00212F000001000000BE /* NotificationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00202F000001000000BD /* NotificationPlan.swift */; };
+		97AA00232F000001000000C0 /* ReminderScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00222F000001000000BF /* ReminderScheduler.swift */; };
+		97AA00252F000001000000C2 /* ReminderDebugScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00242F000001000000C1 /* ReminderDebugScreen.swift */; };
+		97BB00172F000001000000C4 /* NotificationPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00162F000001000000C3 /* NotificationPlanTests.swift */; };
 		97BB00042F000001000000A4 /* ChoreStatusCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00032F000001000000A3 /* ChoreStatusCalculatorTests.swift */; };
 		97BB00062F000001000000A6 /* ElapsedIntervalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00052F000001000000A5 /* ElapsedIntervalTests.swift */; };
 		97BB00082F000001000000A8 /* SummaryStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00072F000001000000A7 /* SummaryStatsTests.swift */; };
@@ -95,6 +99,10 @@
 		97AA00162F000001000000B7 /* ChoreBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreBackup.swift; sourceTree = "<group>"; };
 		97AA00182F000001000000B9 /* BackupRoundtripCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRoundtripCheck.swift; sourceTree = "<group>"; };
 		97AA001A2F000001000000BB /* ChoreCSV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreCSV.swift; sourceTree = "<group>"; };
+		97AA00202F000001000000BD /* NotificationPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPlan.swift; sourceTree = "<group>"; };
+		97AA00222F000001000000BF /* ReminderScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderScheduler.swift; sourceTree = "<group>"; };
+		97AA00242F000001000000C1 /* ReminderDebugScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderDebugScreen.swift; sourceTree = "<group>"; };
+		97BB00162F000001000000C3 /* NotificationPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPlanTests.swift; sourceTree = "<group>"; };
 		97BB00012F000001000000A1 /* ChoreTrackerLogicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChoreTrackerLogicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		97BB00032F000001000000A3 /* ChoreStatusCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreStatusCalculatorTests.swift; sourceTree = "<group>"; };
 		97BB00052F000001000000A5 /* ElapsedIntervalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElapsedIntervalTests.swift; sourceTree = "<group>"; };
@@ -241,6 +249,9 @@
 				97AA00162F000001000000B7 /* ChoreBackup.swift */,
 				97AA00182F000001000000B9 /* BackupRoundtripCheck.swift */,
 				97AA001A2F000001000000BB /* ChoreCSV.swift */,
+				97AA00202F000001000000BD /* NotificationPlan.swift */,
+				97AA00222F000001000000BF /* ReminderScheduler.swift */,
+				97AA00242F000001000000C1 /* ReminderDebugScreen.swift */,
 			);
 			name = Support;
 			sourceTree = "<group>";
@@ -261,6 +272,7 @@
 				97BB00072F000001000000A7 /* SummaryStatsTests.swift */,
 				97BB00092F000001000000A9 /* ChoreBackupTests.swift */,
 				97BB00142F000001000000B4 /* ChoreCSVTests.swift */,
+				97BB00162F000001000000C3 /* NotificationPlanTests.swift */,
 			);
 			path = ChoreTrackerLogicTests;
 			sourceTree = "<group>";
@@ -407,6 +419,9 @@
 				97AA00172F000001000000B8 /* ChoreBackup.swift in Sources */,
 				97AA00192F000001000000BA /* BackupRoundtripCheck.swift in Sources */,
 				97AA001B2F000001000000BC /* ChoreCSV.swift in Sources */,
+				97AA00212F000001000000BE /* NotificationPlan.swift in Sources */,
+				97AA00232F000001000000C0 /* ReminderScheduler.swift in Sources */,
+				97AA00252F000001000000C2 /* ReminderDebugScreen.swift in Sources */,
 				972A1C2E1DF3736800BADFED /* ChoreType+CoreDataClass.swift in Sources */,
 				9725747C1E03BD920055B971 /* Date+getElapsedInterval.swift in Sources */,
 				971C46111E173D270073EFB1 /* SelectedChoreCell.swift in Sources */,
@@ -440,6 +455,7 @@
 				97BB00082F000001000000A8 /* SummaryStatsTests.swift in Sources */,
 				97BB000A2F000001000000AA /* ChoreBackupTests.swift in Sources */,
 				97BB00152F000001000000B5 /* ChoreCSVTests.swift in Sources */,
+				97BB00172F000001000000C4 /* NotificationPlanTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

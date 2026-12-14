@@ -10,11 +10,12 @@ import UIKit
 import CoreData
 
 /// The "Manage Chores" sheet: the chore list as user data — add, rename, schedule, archive,
-/// delete, and reorder chore types — plus the Backup section: export the whole store to a
-/// JSON file (or its CSV companion) through the share sheet, or import a JSON backup back
-/// (replacing all data, after a confirmation that names both sides' counts). The Data
-/// section's reset erases everything, after its own counting confirmation. Presented as a
-/// page sheet from the home screen.
+/// delete, and reorder chore types — plus the Reminders section: the daily overdue digest
+/// toggle and time, the per-chore due-reminder toggles, and the shared reminder time — and
+/// the Backup section: export the whole store to a JSON file (or its CSV companion) through
+/// the share sheet, or import a JSON backup back (replacing all data, after a confirmation
+/// that names both sides' counts). The Data section's reset erases everything, after its own
+/// counting confirmation. Presented as a page sheet from the home screen.
 ///
 /// Tapping a chore row opens an action sheet; "Edit" switches the list into reorder-and-delete
 /// mode; archived types collect in their own section.
@@ -39,12 +40,19 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
     static let importRowIdentifier = "importBackupRow"
     /// The Data section's single row.
     static let resetRowIdentifier = "resetAllDataRow"
+    /// The Reminders section's rows: the digest toggle, the two time rows, and one toggle
+    /// per scheduled chore. Identifiers so a UI test can find them without the copy.
+    static let digestToggleRowIdentifier = "digestToggleRow"
+    static let digestTimeRowIdentifier = "digestTimeRow"
+    static let reminderTimeRowIdentifier = "reminderTimeRow"
+    static func remindRowIdentifier(for choreName: String) -> String { "remindRow-\(choreName)" }
 
-    /// Which block of rows one section shows. The backup section is always second-to-last;
-    /// the reset section is always last.
+    /// Which block of rows one section shows. The reminders section follows the chore
+    /// sections; the backup section is second-to-last; the reset section is always last.
     private enum SectionKind {
         case chores
         case archived
+        case reminders
         case backup
         case reset
     }
@@ -52,6 +60,7 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
     private var sectionKinds: [SectionKind] {
         var kinds: [SectionKind] = [.chores]
         if !archivedChores.isEmpty { kinds.append(.archived) }
+        kinds.append(.reminders)
         kinds.append(.backup)
         kinds.append(.reset)
         return kinds
@@ -112,6 +121,7 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         switch sectionKinds[section] {
         case .chores: return "Chores"
         case .archived: return "Archived"
+        case .reminders: return "Reminders"
         case .backup: return "Backup"
         case .reset: return "Data"
         }
@@ -121,6 +131,7 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         switch sectionKinds[section] {
         case .chores: return activeChores.count
         case .archived: return archivedChores.count
+        case .reminders: return 3 + schedulableChores.count
         case .backup: return 3
         case .reset: return 1
         }
@@ -141,6 +152,8 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
             // rows carry identifiers. The configuration's text views are double-exposed in
             // the accessibility tree, so a text query cannot single a row out; the cell can.
             cell.accessibilityIdentifier = "manageChoreCell-\(name)"
+        case .reminders:
+            configureReminderRow(cell, config: &config, at: indexPath)
         case .backup:
             switch indexPath.row {
             case 0:
@@ -187,6 +200,185 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         return chore.intervalDays == 1 ? "Every day" : "Every \(chore.intervalDays) days"
     }
 
+    // MARK: - Reminders
+
+    /// The chore types a per-type reminder could ever fire for: scheduled ones only. A type
+    /// with no interval has no due date, so its toggle would promise nothing.
+    private var schedulableChores: [ChoreType] {
+        activeChores.filter { $0.intervalDays > 0 }
+    }
+
+    /// How many active chores the home list counts as overdue — the same `ChoreStatusCalculator`
+    /// the sections use, so the digest's count and the Overdue section can never disagree.
+    private func overdueCount() -> Int {
+        activeChores.reduce(0) { $0 + (ChoreStatusCalculator.status(for: $1).section == .overdue ? 1 : 0) }
+    }
+
+    private func timeString(hour: Int, minute: Int) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = minute
+        return formatter.string(from: Calendar.current.date(from: components) ?? Date())
+    }
+
+    /// The Reminders section's rows: the digest toggle, the two time rows, and one toggle per
+    /// scheduled chore. A reused cell drops its old switch before the new one is added.
+    private func configureReminderRow(_ cell: UITableViewCell,
+                                      config: inout UIListContentConfiguration,
+                                      at indexPath: IndexPath) {
+        cell.subviews.filter { $0 is UISwitch }.forEach { $0.removeFromSuperview() }
+        let scheduler = ReminderScheduler.shared
+        switch indexPath.row {
+        case 0:
+            config.text = "Daily Overdue Digest"
+            config.secondaryText = scheduler.digestEnabled
+                ? "\(timeString(hour: scheduler.digestHour, minute: scheduler.digestMinute)) · \(overdueCount()) overdue"
+                : "A daily count of overdue chores"
+            cell.accessibilityIdentifier = Self.digestToggleRowIdentifier
+            addToggle(to: cell, isOn: scheduler.digestEnabled,
+                      action: #selector(digestToggled(_:)), tag: 0)
+        case 1:
+            config.text = "Digest Time"
+            config.secondaryText = timeString(hour: scheduler.digestHour, minute: scheduler.digestMinute)
+            cell.accessibilityIdentifier = Self.digestTimeRowIdentifier
+        case 2:
+            config.text = "Due Reminder Time"
+            config.secondaryText = "When a chore is due today · \(timeString(hour: scheduler.reminderHour, minute: scheduler.reminderMinute))"
+            cell.accessibilityIdentifier = Self.reminderTimeRowIdentifier
+        default:
+            let name = schedulableChores[indexPath.row - 3].name ?? "Untitled chore"
+            config.text = "Remind when \(name) is due"
+            config.secondaryText = "At \(timeString(hour: scheduler.reminderHour, minute: scheduler.reminderMinute))"
+            cell.accessibilityIdentifier = Self.remindRowIdentifier(for: name)
+            addToggle(to: cell, isOn: scheduler.typeReminderEnabled(for: name),
+                      action: #selector(typeToggled(_:)), tag: indexPath.row)
+        }
+        config.secondaryTextProperties.color = .secondaryLabel
+    }
+
+    private func addToggle(to cell: UITableViewCell, isOn: Bool, action: Selector, tag: Int) {
+        let toggle = UISwitch()
+        toggle.isOn = isOn
+        toggle.addTarget(self, action: action, for: .valueChanged)
+        toggle.tag = tag
+        toggle.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(toggle)
+        NSLayoutConstraint.activate([
+            toggle.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -16),
+            toggle.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+        ])
+    }
+
+    @objc private func digestToggled(_ sender: UISwitch) {
+        setDigestEnabled(sender.isOn)
+    }
+
+    @objc private func typeToggled(_ sender: UISwitch) {
+        let name = schedulableChores[sender.tag - 3].name ?? "Untitled chore"
+        setTypeReminderEnabled(sender.isOn, for: name)
+    }
+
+    /// Flips the digest toggle. Turning it on is the one place authorization is ever
+    /// requested: a denied (or never-granted) status leaves the switch off and points at
+    /// Settings instead, so the toggle never lies about its state.
+    private func setDigestEnabled(_ enabled: Bool) {
+        let scheduler = ReminderScheduler.shared
+        guard enabled else {
+            scheduler.digestEnabled = false
+            scheduler.sync()
+            tableView.reloadData()
+            return
+        }
+        scheduler.requestAuthorizationIfNeeded { [weak self] granted in
+            guard let self else { return }
+            if granted {
+                scheduler.digestEnabled = true
+                scheduler.sync()
+            } else {
+                self.presentNotificationsDeniedAlert()
+            }
+            self.tableView.reloadData()
+        }
+    }
+
+    private func setTypeReminderEnabled(_ enabled: Bool, for name: String) {
+        let scheduler = ReminderScheduler.shared
+        guard enabled else {
+            scheduler.setTypeReminderEnabled(false, for: name)
+            scheduler.sync()
+            tableView.reloadData()
+            return
+        }
+        scheduler.requestAuthorizationIfNeeded { [weak self] granted in
+            guard let self else { return }
+            if granted {
+                scheduler.setTypeReminderEnabled(true, for: name)
+            } else {
+                self.presentNotificationsDeniedAlert()
+            }
+            self.tableView.reloadData()
+        }
+    }
+
+    private func presentNotificationsDeniedAlert() {
+        let alert = UIAlertController(
+            title: "Notifications Are Off",
+            message: "ChoreTracker can't send reminders until you allow notifications for it in the Settings app.",
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        presentAfterDismissal(alert)
+    }
+
+    private func promptForDigestTime() {
+        promptForTime(title: "Digest Time",
+                      hour: ReminderScheduler.shared.digestHour,
+                      minute: ReminderScheduler.shared.digestMinute) { hour, minute in
+            ReminderScheduler.shared.setDigestTime(hour: hour, minute: minute)
+            ReminderScheduler.shared.sync()
+            self.tableView.reloadData()
+        }
+    }
+
+    private func promptForReminderTime() {
+        promptForTime(title: "Due Reminder Time",
+                      hour: ReminderScheduler.shared.reminderHour,
+                      minute: ReminderScheduler.shared.reminderMinute) { hour, minute in
+            ReminderScheduler.shared.setReminderTime(hour: hour, minute: minute)
+            ReminderScheduler.shared.sync()
+            self.tableView.reloadData()
+        }
+    }
+
+    /// A time-of-day picker in an alert. The wheels style keeps it to one screen at every
+    /// text size, and the alert's own buttons stay reachable.
+    private func promptForTime(title: String, hour: Int, minute: Int,
+                               completion: @escaping (Int, Int) -> Void) {
+        let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
+        let picker = UIDatePicker()
+        picker.preferredDatePickerStyle = .wheels
+        picker.datePickerMode = .time
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = minute
+        picker.date = Calendar.current.date(from: components) ?? Date()
+        picker.translatesAutoresizingMaskIntoConstraints = false
+        alert.view.addSubview(picker)
+        NSLayoutConstraint.activate([
+            picker.leadingAnchor.constraint(equalTo: alert.view.leadingAnchor, constant: 16),
+            picker.trailingAnchor.constraint(equalTo: alert.view.trailingAnchor, constant: -16),
+            picker.topAnchor.constraint(equalTo: alert.view.topAnchor, constant: 8),
+            picker.bottomAnchor.constraint(equalTo: alert.view.bottomAnchor, constant: -8),
+        ])
+        alert.addAction(UIAlertAction(title: "Save", style: .default) { _ in
+            let picked = Calendar.current.dateComponents([.hour, .minute], from: picker.date)
+            completion(picked.hour ?? hour, picked.minute ?? minute)
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(alert, animated: true)
+    }
+
     // MARK: - Editing mode: reorder and delete
 
     @objc private func toggleEditing() {
@@ -219,10 +411,11 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         confirmDelete(chore(at: indexPath))
     }
 
-    /// Whether a section holds action rows (backup, reset) rather than chore data.
+    /// Whether a section holds action rows (reminders, backup, reset) rather than chore
+    /// data: none of them carry a delete control.
     private func isActionSection(_ section: Int) -> Bool {
         let kind = sectionKinds[section]
-        return kind == .backup || kind == .reset
+        return kind == .reminders || kind == .backup || kind == .reset
     }
 
     // MARK: - Row actions
@@ -232,6 +425,19 @@ final class ManageChoresVC: UITableViewController, UIDocumentPickerDelegate {
         guard !tableView.isEditing else { return }
 
         switch sectionKinds[indexPath.section] {
+        case .reminders:
+            switch indexPath.row {
+            case 0:
+                setDigestEnabled(!ReminderScheduler.shared.digestEnabled)
+            case 1:
+                promptForDigestTime()
+            case 2:
+                promptForReminderTime()
+            default:
+                let name = schedulableChores[indexPath.row - 3].name ?? "Untitled chore"
+                setTypeReminderEnabled(!ReminderScheduler.shared.typeReminderEnabled(for: name),
+                                       for: name)
+            }
         case .backup:
             switch indexPath.row {
             case 0: exportBackup()
