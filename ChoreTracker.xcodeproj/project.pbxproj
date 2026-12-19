@@ -21,8 +21,6 @@
 		972A1C311DF3736800BADFED /* ChoreEvent+CoreDataProperties.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972A1C2D1DF3736800BADFED /* ChoreEvent+CoreDataProperties.swift */; };
 		972A1C371DF3FDE500BADFED /* ChoreDetailsVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972A1C361DF3FDE500BADFED /* ChoreDetailsVC.swift */; };
 		975A4A101E14B915003CD14D /* SelectedChoreVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 975A4A0F1E14B915003CD14D /* SelectedChoreVC.swift */; };
-		97AE70071DE2B11B00800A28 /* ChoreTrackerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */; };
-		97B0D99928C69FD400951C97 /* ChoreTracker.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 97B0D99728C69FD400951C97 /* ChoreTracker.xcdatamodeld */; };
 		97AA00022F000001000000A2 /* ChoreStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00012F000001000000A1 /* ChoreStore.swift */; };
 		97AA00042F000001000000A4 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00032F000001000000A3 /* Theme.swift */; };
 		97AA00062F000001000000A6 /* DebugVerificationVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00052F000001000000A5 /* DebugVerificationVC.swift */; };
@@ -39,12 +37,14 @@
 		97AA00212F000001000000BE /* NotificationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00202F000001000000BD /* NotificationPlan.swift */; };
 		97AA00232F000001000000C0 /* ReminderScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00222F000001000000BF /* ReminderScheduler.swift */; };
 		97AA00252F000001000000C2 /* ReminderDebugScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AA00242F000001000000C1 /* ReminderDebugScreen.swift */; };
-		97BB00172F000001000000C4 /* NotificationPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00162F000001000000C3 /* NotificationPlanTests.swift */; };
+		97AE70071DE2B11B00800A28 /* ChoreTrackerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */; };
+		97B0D99928C69FD400951C97 /* ChoreTracker.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 97B0D99728C69FD400951C97 /* ChoreTracker.xcdatamodeld */; };
 		97BB00042F000001000000A4 /* ChoreStatusCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00032F000001000000A3 /* ChoreStatusCalculatorTests.swift */; };
 		97BB00062F000001000000A6 /* ElapsedIntervalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00052F000001000000A5 /* ElapsedIntervalTests.swift */; };
 		97BB00082F000001000000A8 /* SummaryStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00072F000001000000A7 /* SummaryStatsTests.swift */; };
 		97BB000A2F000001000000AA /* ChoreBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00092F000001000000A9 /* ChoreBackupTests.swift */; };
 		97BB00152F000001000000B5 /* ChoreCSVTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00142F000001000000B4 /* ChoreCSVTests.swift */; };
+		97BB00172F000001000000C4 /* NotificationPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97BB00162F000001000000C3 /* NotificationPlanTests.swift */; };
 		97CE88B91E08A9A400D1EFFF /* LeagueGothic-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */; };
 		97DE1E101DE2B11B00800A28 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */; };
 /* End PBXBuildFile section */
@@ -83,12 +83,10 @@
 		972A1C2D1DF3736800BADFED /* ChoreEvent+CoreDataProperties.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChoreEvent+CoreDataProperties.swift"; sourceTree = "<group>"; };
 		972A1C361DF3FDE500BADFED /* ChoreDetailsVC.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChoreDetailsVC.swift; sourceTree = "<group>"; };
 		975A4A0F1E14B915003CD14D /* SelectedChoreVC.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SelectedChoreVC.swift; sourceTree = "<group>"; };
-		97AE70021DE2B11B00800A28 /* ChoreTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChoreTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreTrackerUITests.swift; sourceTree = "<group>"; };
-		97B0D99828C69FD400951C97 /* ChoreTracker.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ChoreTracker.xcdatamodel; sourceTree = "<group>"; };
 		97AA00012F000001000000A1 /* ChoreStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreStore.swift; sourceTree = "<group>"; };
 		97AA00032F000001000000A3 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		97AA00052F000001000000A5 /* DebugVerificationVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugVerificationVC.swift; sourceTree = "<group>"; };
+		97AA00072F000001000000A7 /* ChoreTracker2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ChoreTracker2.xcdatamodel; sourceTree = "<group>"; };
 		97AA00092F000001000000A9 /* ChoreStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreStatus.swift; sourceTree = "<group>"; };
 		97AA000B2F000001000000AB /* ManageChoresVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageChoresVC.swift; sourceTree = "<group>"; };
 		97AA000D2F000001000000AD /* UndoBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoBanner.swift; sourceTree = "<group>"; };
@@ -102,14 +100,16 @@
 		97AA00202F000001000000BD /* NotificationPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPlan.swift; sourceTree = "<group>"; };
 		97AA00222F000001000000BF /* ReminderScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderScheduler.swift; sourceTree = "<group>"; };
 		97AA00242F000001000000C1 /* ReminderDebugScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderDebugScreen.swift; sourceTree = "<group>"; };
-		97BB00162F000001000000C3 /* NotificationPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPlanTests.swift; sourceTree = "<group>"; };
+		97AE70021DE2B11B00800A28 /* ChoreTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChoreTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		97AE70061DE2B11B00800A28 /* ChoreTrackerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreTrackerUITests.swift; sourceTree = "<group>"; };
+		97B0D99828C69FD400951C97 /* ChoreTracker.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ChoreTracker.xcdatamodel; sourceTree = "<group>"; };
 		97BB00012F000001000000A1 /* ChoreTrackerLogicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChoreTrackerLogicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		97BB00032F000001000000A3 /* ChoreStatusCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreStatusCalculatorTests.swift; sourceTree = "<group>"; };
 		97BB00052F000001000000A5 /* ElapsedIntervalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElapsedIntervalTests.swift; sourceTree = "<group>"; };
 		97BB00072F000001000000A7 /* SummaryStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryStatsTests.swift; sourceTree = "<group>"; };
 		97BB00092F000001000000A9 /* ChoreBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreBackupTests.swift; sourceTree = "<group>"; };
 		97BB00142F000001000000B4 /* ChoreCSVTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreCSVTests.swift; sourceTree = "<group>"; };
-		97AA00072F000001000000A7 /* ChoreTracker2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ChoreTracker2.xcdatamodel; sourceTree = "<group>"; };
+		97BB00162F000001000000C3 /* NotificationPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPlanTests.swift; sourceTree = "<group>"; };
 		97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LeagueGothic-Regular.ttf"; sourceTree = "<group>"; };
 		97DE1E0F1DE2B11B00800A28 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -256,14 +256,6 @@
 			name = Support;
 			sourceTree = "<group>";
 		};
-		97DFBDB21E06125300C290C4 /* Fonts */ = {
-			isa = PBXGroup;
-			children = (
-				97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */,
-			);
-			name = Fonts;
-			sourceTree = "<group>";
-		};
 		97BB00022F000001000000A2 /* ChoreTrackerLogicTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -275,6 +267,14 @@
 				97BB00162F000001000000C3 /* NotificationPlanTests.swift */,
 			);
 			path = ChoreTrackerLogicTests;
+			sourceTree = "<group>";
+		};
+		97DFBDB21E06125300C290C4 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				97CE88B51E08A9A400D1EFFF /* LeagueGothic-Regular.ttf */,
+			);
+			name = Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -345,7 +345,7 @@
 				TargetAttributes = {
 					971992711DE2B11B00800A28 = {
 						CreatedOnToolsVersion = 8.0;
-						DevelopmentTeam = RD2AATF77D;
+						DevelopmentTeam = 4W62KDSXT4;
 						ProvisioningStyle = Automatic;
 					};
 					97AE70011DE2B11B00800A28 = {
@@ -612,11 +612,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Accent;
-				DEVELOPMENT_TEAM = RD2AATF77D;
+				DEVELOPMENT_TEAM = 4W62KDSXT4;
 				INFOPLIST_FILE = ChoreTracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerTest;
+				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -628,11 +628,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Accent;
-				DEVELOPMENT_TEAM = RD2AATF77D;
+				DEVELOPMENT_TEAM = 4W62KDSXT4;
 				INFOPLIST_FILE = ChoreTracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerTest;
+				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -668,28 +668,28 @@
 		97BB00122F000001000000B2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-			BUNDLE_LOADER = "$(TEST_HOST)";
-			GENERATE_INFOPLIST_FILE = YES;
-			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
-			PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerLogicTests;
-			PRODUCT_NAME = "$(TARGET_NAME)";
-			SWIFT_VERSION = 5.0;
-			TARGETED_DEVICE_FAMILY = "1,2";
-			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChoreTracker.app/ChoreTracker";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerLogicTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChoreTracker.app/ChoreTracker";
 			};
 			name = Debug;
 		};
 		97BB00132F000001000000B3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-			BUNDLE_LOADER = "$(TEST_HOST)";
-			GENERATE_INFOPLIST_FILE = YES;
-			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
-			PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerLogicTests;
-			PRODUCT_NAME = "$(TARGET_NAME)";
-			SWIFT_VERSION = 5.0;
-			TARGETED_DEVICE_FAMILY = "1,2";
-			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChoreTracker.app/ChoreTracker";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.SJS.ChoreTrackerLogicTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ChoreTracker.app/ChoreTracker";
 			};
 			name = Release;
 		};
